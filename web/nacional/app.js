@@ -63,7 +63,7 @@
         ["../img/teatro.jpg", "El programa", "Los cinco cultos del sábado y el domingo en el Teatro Cervantes, con la comisión que dirige cada uno."],
         ["../img/montevideo.jpg", "Cómo llegar", "Desde tu iglesia hasta el teatro: la distancia, el tiempo y Google Maps con un toque. Si venís del interior, también la terminal Tres Cruces."],
         ["../img/salon.jpg", "El mapa", "El teatro, todas nuestras iglesias, zonas para comer, lugares para conocer y hospitales."],
-        ["../img/familia.jpg", "Siempre en contacto", "El pastor de tu iglesia, el encargado de la convención y la comisión nacional, por WhatsApp o llamada."],
+        ["../img/familia.jpg", "Siempre en contacto", "El pastor de tu iglesia, por WhatsApp o llamada."],
         ["../img/culto1.jpg", "Avisos y fotos", "Te avisamos cuántos días faltan y lo que sigue en cada culto. Y nos podés mandar las fotos de tu iglesia en la convención."]
       ]
     },
@@ -414,8 +414,8 @@
   function personRow(c, label) {
     if (!c) return "";
     return '<div class="person">' + avatar(c.id, c.nombre) + '<div class="person-info"><small>' + esc(label) + "</small><b>" + esc(c.nombre) + "</b>" + (c.detalle ? "<span>" + esc(c.detalle) + "</span>" : "") + "</div>" +
-      '<button class="ibtn wa" aria-label="WhatsApp ' + esc(c.nombre) + '" data-a="wa" data-v="' + c.id + '">' + I.wa + "</button>" +
-      '<button class="ibtn call" aria-label="Llamar a ' + esc(c.nombre) + '" data-a="call" data-v="' + c.id + '">' + I.phone + "</button></div>";
+      (c.whatsapp ? '<button class="ibtn wa" aria-label="WhatsApp ' + esc(c.nombre) + '" data-a="wa" data-v="' + c.id + '">' + I.wa + "</button>" +
+      '<button class="ibtn call" aria-label="Llamar a ' + esc(c.nombre) + '" data-a="call" data-v="' + c.id + '">' + I.phone + "</button>" : "") + "</div>";
   }
   function myAgenda() {
     var p = person(), items = D.programa.slice();
@@ -494,7 +494,7 @@
     h += '<div class="pad">' + blk('<h2 class="h">' + T("useful") + '</h2><div class="rows">' +
       '<button class="row sos" data-a="sos">' + I.alert + '<span class="txt">' + T("sos") + "<small>" + T("sosSub") + "</small></span>" + I.chev.replace("<svg", '<svg class="chev"') + "</button>" +
       offlineRow() + installRow() + notifRow() + "</div>");
-    if (D.demo) h += '<p class="foot">Versión de ejemplo: teléfonos y encargados de prueba.</p>';
+    if (D.demo) h += '<p class="foot">Versión de prueba: los botones de WhatsApp y llamar todavía no abren los números.</p>';
     return h + "</div>";
   }
   // Distancia y tiempo aproximado desde la iglesia hasta el teatro
@@ -589,6 +589,18 @@
   function progSeg() {
     return '<div class="pseg"><button class="' + (S.progView !== "musica" ? "on" : "") + '" data-a="pview" data-v="cultos">' + I.cal + LT("Programa", "Programa") + '</button><button class="' + (S.progView === "musica" ? "on" : "") + '" data-a="pview" data-v="musica">' + I.music + LT("Música", "Música") + "</button></div>";
   }
+  // Lo que se ve: coro lema y canciones del invitado (YouTube se carga solo al tocar)
+  function musicaVisible(M) {
+    var h = "";
+    if (M.lema) h += '<h2 class="h">' + LT("Coro lema", "Coro lema") + '</h2><div class="panel lema"><h3>' + esc(M.lema.titulo) + '</h3><div class="lyrics">' + esc(M.lema.letra).replace(/\n/g, "<br>") + "</div></div>";
+    if (M.invitado && M.invitado.canciones.length) {
+      h += '<h2 class="h">' + LT("Canciones de ", "Canções de ") + esc(M.invitado.nombre) + '</h2><div class="yt-list">' + M.invitado.canciones.map(function (s) {
+        return '<div class="yt"><div class="yt-media" role="button" aria-label="' + esc(LT("Reproducir ", "Tocar ") + s.titulo) + '" data-a="ytPlay" data-v="' + esc(s.yt) + '"><img src="https://i.ytimg.com/vi/' + esc(s.yt) + '/hqdefault.jpg" alt="" loading="lazy"><span class="yt-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></div>' +
+          '<div class="yt-cap"><b>' + esc(s.titulo) + '</b><a href="https://youtu.be/' + esc(s.yt) + '" target="_blank" rel="noopener">' + LT("Abrir en YouTube", "Abrir no YouTube") + "</a></div></div>";
+      }).join("") + "</div>";
+    }
+    return h;
+  }
   function musicaHTML() {
     var M = window.MUSICA; if (!M) return "";
     var cultos = D.programa.filter(function (x) { return x.tipo === "culto"; }), chev = I.chev.replace("<svg", '<svg class="chev"');
@@ -597,7 +609,9 @@
       if (s.letra) return '<details class="song"><summary>' + I.music + "<b>" + esc(s.titulo) + '</b></summary><div class="lyrics">' + esc(s.letra).replace(/\n/g, "<br>") + "</div></details>";
       return '<a class="song" href="https://www.google.com/search?q=' + encodeURIComponent("letra " + s.titulo + " coro") + '" target="_blank" rel="noopener">' + I.music + "<b>" + esc(s.titulo) + "</b><small>" + LT("Ver letra", "Ver letra") + "</small></a>";
     }
-    var h = '<div class="pad mus"><h2 class="h">' + LT("Canciones de la convención", "Canções da convenção") + '</h2><div class="rows">' + M.repertorio.map(function (s) {
+    var h = '<div class="pad mus">' + musicaVisible(M);
+    if (M.oculto) return h + "</div>";
+    h += '<h2 class="h">' + LT("Canciones de la convención", "Canções da convenção") + '</h2><div class="rows">' + M.repertorio.map(function (s) {
       return '<a class="row" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(s.titulo + " " + s.autor) + '" target="_blank" rel="noopener">' + I.music + '<span class="txt">' + esc(s.titulo) + "<small>" + esc(s.autor) + " · " + LT("escuchar", "ouvir") + "</small></span>" + chev + "</a>";
     }).join("") + "</div>";
     var withSongs = M.cultos.map(function (c, i) { return { c: c, cu: cultos[i] }; }).filter(function (x) { return x.c.coros.length; });
@@ -820,8 +834,7 @@
   function tContactos() {
     var p = person();
     var h = '<div class="pad"><div class="sos-block"><div class="n">' + esc(D.evento.emergencias) + "</div><div><b>" + T("emergency") + "</b><p>" + T("emergDesc") + '</p></div><button class="ibtn" aria-label="Llamar al 911" data-a="sos">' + I.phone + "</button></div>";
-    h += '<h2 class="h">Tu iglesia</h2><div class="panel team-list">' + personRow(contact("pas_" + p.id), "Pastor") + personRow(contact("enc_" + p.id), "Encargado de la convención") + "</div>";
-    h += '<h2 class="h">Nacional</h2><div class="panel team-list">' + personRow(D.nacionalContacto, "Comisión de la convención") + "</div>";
+    h += '<h2 class="h">Tu iglesia</h2><div class="panel team-list">' + personRow(contact("pas_" + p.id), "Pastor · " + p.nombre) + "</div>";
     h += '<p class="foot" style="margin-top:12px">' + T("callsNote") + "</p>";
     h += '<div class="rows" style="margin-top:22px">' + consRow() + shareRow() + "</div>";
     return h + "</div>";
@@ -933,9 +946,10 @@
   var chatLog = [];
   function norm(s) { return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[¿?¡!.,;:]/g, " "); }
   function btn(a, v, label, cls) { return '<button class="act ' + (cls || "") + ' press" data-a="' + a + '" data-v="' + esc(v || "") + '">' + label + "</button>"; }
-  function encargado() { return contact("enc_" + person().id); }
+  // el contacto de cada iglesia es su pastor
+  function encargado() { return contact("pas_" + person().id); }
   function encargadoBtns() {
-    var e = encargado(); if (!e) return "";
+    var e = encargado(); if (!e || !e.whatsapp) return "";
     return '<div class="bot-acts">' + btn("wa", e.id, I.wa + "Escribir a " + esc(firstName(e.nombre)), "wa") + btn("call", e.id, I.phone + "Llamar") + "</div>";
   }
   function line(it) { var pl = it.lugar ? place(it.lugar) : null; return "<li><b>" + esc(it.hora) + "</b> " + esc(it.titulo) + (it.equipo ? " · " + esc(it.equipo) : "") + (pl ? " <span>(" + esc(pl.nombre) + ")</span>" : "") + "</li>"; }
@@ -948,16 +962,15 @@
       var hos = place("maciel");
       return "Si es una emergencia, llamá al <b>911</b> (policía, bomberos y ambulancia en todo Uruguay). El hospital público más cercano al teatro es el <b>" + hos.nombre + "</b>, a " + timeText(hos) + "." +
         '<div class="bot-acts">' + btn("sos", "", I.phone + "Llamar al 911", "danger") + btn("seeMap", "maciel", I.pin + T("seeMap")) + "</div>" +
-        "También avisale al encargado de tu iglesia:" + encargadoBtns();
+        (encargadoBtns() ? "También avisale a tu pastor:" + encargadoBtns() : "");
     }
     // Oración y consejería (WhatsApp privado)
     if (has(/oracion|\borar\b|oren por|consejer|aconselh|oracao|angustia|estoy triste|necesito hablar/)) return LT("Si necesitás oración o hablar con alguien, podés escribirle en privado a un pastor por WhatsApp. Nadie más ve la conversación.", "Se precisar de oração ou falar com alguém, pode escrever em particular para um pastor pelo WhatsApp. Ninguém mais vê a conversa.") + '<div class="bot-acts">' + btn("waCons", "", I.wa + LT("Oración y consejería", "Oração e aconselhamento"), "wa") + "</div>";
     // Música
-    if (has(/musica|\bcoro|canto|cancion|alabanza|himno|vocalista|cantar|cancao|repertorio/)) return LT("Está toda la música de la convención: las canciones, quién toca en cada culto, los coros de avivamiento y la adoración.", "Está toda a música da convenção: as canções, quem toca em cada culto, os coros de avivamento e a adoração.") + '<div class="bot-acts">' + btn("pviewGo", "musica", I.music + LT("Ver la música", "Ver a música")) + "</div>";
+    if (has(/musica|\bcoro|canto|cancion|alabanza|himno|vocalista|cantar|cancao|repertorio/)) return LT("En Música está el coro lema con su letra y las canciones de Marco Viteri para escuchar.", "Em Música está o coro lema com a letra e as canções de Marco Viteri para ouvir.") + '<div class="bot-acts">' + btn("pviewGo", "musica", I.music + LT("Ver la música", "Ver a música")) + "</div>";
     // 2. Hablar con alguien
     if (has(/encargad|responsab|contact|hablar con|whatsapp|llamar|telefono|numero|alguien|persona|pastor/)) {
-      var e = encargado();
-      return "En tu iglesia, el encargado de la convención es <b>" + esc(e.nombre) + "</b> y el pastor es <b>" + esc(p.pastor) + "</b>." + encargadoBtns() +
+      return "Para cualquier cosa de la convención, hablá con tu pastor, <b>" + esc(p.pastor) + "</b>." + encargadoBtns() +
         '<div class="bot-acts">' + btn("tab", "contactos", I.chat + "Ver todos los contactos") + "</div>";
     }
     // 3. ¿Qué sigue?
@@ -1022,13 +1035,13 @@
     if (has(/lema|versiculo|tema|biblia/)) return "«" + esc(D.evento.lema) + "» · " + esc(D.evento.versiculo);
     if (has(/^\s*(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches)\b/)) return "¡Hola! Dios te bendiga. ¿En qué te ayudo?";
     if (has(/gracias|dios te bendiga|amen/)) return "¡Amén! Dios te bendiga. Acá estoy para lo que necesites.";
-    return "No estoy seguro de haber entendido. Probá con una de estas preguntas, o escribile directamente al encargado de tu iglesia:" + encargadoBtns();
+    return "No estoy seguro de haber entendido. Probá con una de estas preguntas" + (encargadoBtns() ? ", o escribile directamente a tu pastor:" + encargadoBtns() : ".");
   }
   var QUICK = { es: ["¿Qué sigue ahora?", "¿A qué hora son los cultos?", "¿Cómo llego al teatro?", "¿Dónde comemos?", "Mandar fotos", "Música", "Necesito oración", "Lugares para conocer", "Emergencia"] };
   function chatGreeting() {
-    var p = person(), e = encargado();
+    var p = person();
     return "¡Hola, hermanos de " + esc(p.nombre) + "! Soy el asistente de la convención. Preguntame lo que quieras: horarios de los cultos, cómo llegar al teatro, dónde comer…" +
-      "<p class=\"bot-sub\">Si preferís hablar con una persona, el encargado de la convención en tu iglesia es <b>" + esc(e.nombre) + "</b>.</p>" + encargadoBtns();
+      "<p class=\"bot-sub\">Si preferís hablar con una persona, escribile a tu pastor, <b>" + esc(p.pastor) + "</b>.</p>" + encargadoBtns();
   }
   function msgHTML(m) { return '<div class="msg ' + m.from + '">' + (m.from === "bot" ? '<span class="bot-av">' + I.chat + "</span>" : "") + '<div class="bubble">' + m.html + "</div></div>"; }
   function openChat() {
@@ -1089,7 +1102,7 @@
       { tab: "inicio", scroll: ".route", sel: ".route", title: "Cómo llegar", text: "Desde tu iglesia hasta el teatro, con Google Maps." },
       { tab: "inicio", sel: '.nav button[data-v="mapa"]', title: T("tMapa"), text: "El teatro, todas nuestras iglesias y dónde comer." },
       { tab: "inicio", sel: '.nav button[data-v="programa"]', title: T("tPrograma"), text: "Los cinco cultos y la música de la convención." },
-      { tab: "inicio", sel: '.nav button[data-v="contactos"]', title: T("tContactos"), text: "Tu pastor, el encargado y la comisión nacional." },
+      { tab: "inicio", sel: '.nav button[data-v="contactos"]', title: T("tContactos"), text: "Tu pastor, oración y consejería." },
       { tab: "inicio", sel: ".chat-fab", title: "¿Dudas?", text: "Preguntale al asistente cuando quieras." },
       { tab: "inicio", title: "¡Listo, hermanos de " + p.nombre + "!", text: "Dios les bendiga. Los esperamos.", dur: 2200 }
     ];
@@ -1356,7 +1369,7 @@
   /* ----- Guardar para usar sin internet ----- */
   /* El mapa de OpenStreetMap no permite descargar zonas enteras por adelantado:
      el portal guarda automáticamente las partes del mapa que la persona ya miró (sw.js). */
-  var SHELL = ["./", "index.html", "nacional.css", "app.js", "data.js", "manifest.webmanifest", "img/iglesias/maldonado.jpg", "img/iglesias/melo.jpg", "img/iglesias/acegua.jpg", "img/iglesias/treinta-y-tres.jpg", "img/iglesias/tacuarembo.jpg", "img/iglesias/artigas.jpg", "img/iglesias/salto.jpg", "img/iglesias/curva.jpg", "img/iglesias/el-cerro.jpg", "img/iglesias/la-paz.jpg", "../styles.css", "../fonts.css", "../musica.js", "../preparacion.js", "../hoja.js", "../notif.js", "../img/lugares/solis.jpg", "../img/lugares/mam.jpg", "../img/lugares/centenario.jpg", "../vendor/leaflet/leaflet.js", "../vendor/leaflet/leaflet.css",
+  var SHELL = ["./", "index.html", "nacional.css", "app.js", "data.js", "manifest.webmanifest", "img/iglesias/maldonado.jpg", "img/iglesias/melo.jpg", "img/iglesias/acegua.jpg", "img/iglesias/treinta-y-tres.jpg", "img/iglesias/tacuarembo.jpg", "img/iglesias/artigas.jpg", "img/iglesias/salto.jpg", "img/iglesias/curva.jpg", "img/iglesias/el-cerro.jpg", "img/iglesias/la-paz.jpg", "../styles.css", "../fonts.css", "../musica.js", "../preparacion.js", "../db.js", "../notif.js", "../img/lugares/solis.jpg", "../img/lugares/mam.jpg", "../img/lugares/centenario.jpg", "../vendor/leaflet/leaflet.js", "../vendor/leaflet/leaflet.css",
     "../icons/icon-192.png", "../icons/icon-512.png", "../fonts/oswald-300_600.woff2", "../fonts/poppins-400.woff2", "../fonts/poppins-500.woff2", "../fonts/poppins-600.woff2", "../fonts/poppins-700.woff2",
     "../img/aplauso.jpg", "../img/artigas.jpg", "../img/culto1.jpg", "../img/culto2.jpg", "../img/culto4.jpg", "../img/familia.jpg", "../img/jovenes.jpg", "../img/logo.png", "../img/montevideo.jpg", "../img/musica.jpg", "../img/ofrenda.jpg", "../img/oracion2.jpg", "../img/predica.jpg", "../img/salon.jpg", "../img/teatro.jpg", "../img/lugares/18julio.jpg", "../img/lugares/ciudadvieja.jpg", "../img/lugares/legislativo.jpg", "../img/lugares/matriz.jpg", "../img/lugares/mercado.jpg", "../img/lugares/mirador.jpg", "../img/lugares/pocitos.jpg", "../img/lugares/rambla.jpg", "../img/lugares/rodo.jpg", "../img/lugares/s_puntacarretas.jpg", "../img/lugares/trescruces.jpg"];
   function saveOffline() {
@@ -1364,7 +1377,7 @@
     if (!("caches" in window)) return toast("Este navegador no permite guardar sin internet.");
     if (!navigator.onLine) return toast(T("offline"));
     S.dl = { done: 0, total: SHELL.length }; refreshOff();
-    caches.open("nac-shell-v4").then(function (shellC) {
+    caches.open("nac-shell-v6").then(function (shellC) {
       function step() { S.dl.done++; refreshOff(); }
       return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "reload" }).then(function (r) { if (r.ok) return shellC.put(u, r); }).catch(function () {}).then(step); }));
     }).then(function () {
@@ -1446,6 +1459,7 @@
       case "pviewGo": closeModal(); S.prevTab = S.tab; S.tab = "programa"; S.progView = v; render(); break;
       case "waCons": openCons(); break;
       case "pview": S.progView = v; var c1 = document.getElementById("content"); render(); var c2 = document.getElementById("content"); if (c2) c2.scrollTop = 0; break;
+      case "ytPlay": el.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v) + '?autoplay=1&playsinline=1&rel=0" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'; el.removeAttribute("data-a"); break;
       case "logout":
         modal("<h3>" + "¿Cambiar de iglesia?" + "</h3><p>" + "El portal va a empezar de nuevo, como la primera vez, y vas a poder elegir otra iglesia." + "</p>" +
           '<div class="btn-row"><button class="btn btn-primary press" data-a="logoutYes">' + I.out + "Cambiar de iglesia</button></div>");
@@ -1524,16 +1538,20 @@
   store.set("lastOpen", NOW().getTime());
 
   var saved = store.get("person");
+  // Link directo a una iglesia (?ig=melo): el panel lo usa para «Ver como»
+  var igM = /[?&]ig=([\w-]+)/.exec(location.search);
+  if (igM && byId(D.iglesias, igM[1])) { saved = igM[1]; store.set("person", saved); session.set("splashSeen", true); try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
   if (saved && byId(D.iglesias, saved)) { S.personId = saved; S.lang = "es"; } else if (saved) store.del("person");
   // Al abrir el portal desde un aviso (#ir=programa): mostrar esa sección
   var irM = /[#&]ir=(\w+)/.exec(location.hash);
   if (irM && TAB_ORDER.indexOf(irM[1]) >= 0) { S.tab = irM[1]; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   setTimeout(notifyCheck, 2500);
   // Planilla en línea: si hay cambios, se redibuja con los datos nuevos
-  function hojaChanged() {
+  function hojaChanged(nuevos) {
     if (S.personId && !person()) { S.personId = null; store.del("person"); if (S.view === "app") S.view = "flags"; }
-    if (S.view === "app" || S.view === "flags" || S.view === "names") { render(); if (S.view === "app") toast(LT("Información actualizada", "Informação atualizada")); }
+    if (S.view === "app" || S.view === "flags" || S.view === "names") { render(); if (S.view === "app") toast(nuevos && nuevos.length ? nuevos[0].texto : LT("Información actualizada", "Informação atualizada")); }
   }
+  window.DB_ONCHANGE = hojaChanged;
   if (window.HOJA_REFRESH) { setTimeout(function () { HOJA_REFRESH(hojaChanged); }, 800); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") HOJA_REFRESH(hojaChanged); }); }
   // Solo en la versión de ejemplo: abrir una pantalla directa para revisar el diseño (#s=app&p=br1&t=mapa)
   var q = D.demo && location.hash.length > 1 ? location.hash.slice(1).split("&").reduce(function (o, kv) { var x = kv.split("="); o[x[0]] = decodeURIComponent(x[1] || ""); return o; }, {}) : null;

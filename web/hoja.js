@@ -133,7 +133,7 @@
       var ps = sets.Personas.filter(function (r) { return r.id && r.nombre && r.pais; }).map(function (r) {
         var p = { id: r.id, pais: r.pais.toLowerCase(), nombre: r.nombre, rango: r.rango || "", whatsapp: r.whatsapp || "", alojamiento: r.alojamiento || "hotel",
           habitacion: r.habitacion || "—", comparte: r.comparte || "", transporte: r.transporte || "", chofer: r.chofer || "", obs: r.obs || r.observaciones || "", pin: String(r.pin || "").replace(/\D/g, "") };
-        if (r.llegada_fecha) p.llegada = { medio: (r.llegada_medio || "avion").toLowerCase(), fecha: fecha(r.llegada_fecha), hora: hora(r.llegada_hora), numero: r.llegada_numero || "", punto: r.llegada_punto || "" };
+        if (r.llegada_fecha) p.llegada = { medio: (r.llegada_medio || "").toLowerCase(), fecha: fecha(r.llegada_fecha), hora: hora(r.llegada_hora), numero: r.llegada_numero || "", punto: r.llegada_punto || "" };
         return p;
       });
       if (ps.length) D.personas = ps;

@@ -80,3 +80,14 @@ HTTPS es necesario para que funcione sin internet y se pueda instalar como app.
 - El ID de la planilla (entre `/d/` y `/edit` en el enlace) va en `hoja: { id: "..." }` de `data.js` y de `nacional/data.js`.
 - `hoja.js` la lee al abrir el portal (y al volver a él), la guarda en el celular para usarla sin internet y reemplaza los datos de ejemplo. Lo que la planilla no trae (fotos, mapa, lugares) sale de data.js.
 - Pestañas vacías o que no cargan: se usa lo último guardado o, si no hay, data.js.
+
+## Base de datos y paneles (desde el 29/11/2026)
+
+Los datos de las dos apps salen de la base de datos en Supabase (proyecto «IEANJESUSUY's Project conve»).
+`data.js` solo guarda lo público, como respaldo. Los grupos de las delegaciones, sus vuelos y sus
+hospedajes están únicamente en la base: cada grupo los ve con su código o su link personal.
+
+- Administración: `/admin/` (programa, avisos, grupos, hospedajes, contactos, iglesias, ajustes, equipo)
+- Secretaría: `/secretaria/` (orden de culto con modo púlpito, asistencia y ofrenda, objetos perdidos, notas)
+- Quién entra y con qué rol: tabla `staff` (super = todo, admin = administración, secretaria = secretaría).
+- Las apps revisan cambios cada 45 segundos mientras están abiertas; un aviso nuevo llega como notificación.

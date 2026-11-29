@@ -3,6 +3,25 @@
    Cada canción puede llevar su letra en "letra" (texto con saltos de línea \n): la carga la iglesia
    con las letras que usa en sus cultos. Si no tiene letra cargada, el portal ofrece buscarla. */
 window.MUSICA = {
+  // Lo que se ve en el portal: el coro lema y las canciones de Marco Viteri (con permiso).
+  lema: {
+    titulo: "Coro lema · Transformados a su imagen",
+    letra: "Mi pasado quedó atrás, a los pies de mi Jesús.\nÉl me dio la salvación entregándose en la cruz.\nCuando yo lo conocí, todo en mi vida estaba mal.\nAhora yo puedo cantar\ncon el pueblo del Señor\na una sola voz.\n\nTransfórmame, Señor,\nno quiero ser igual.\nYa no vivo yo,\nCristo vive en mí.\nMi anhelo es ser como tú.\n\nYa no regreso, lo decidí:\nveo a Jesús, Él está aquí."
+  },
+  invitado: {
+    nombre: "Marco Viteri",
+    canciones: [
+      { titulo: "Arrepiéntete", yt: "iRF99S7F_R0" },
+      { titulo: "Que no se apague el fuego", yt: "GsdEi6XSdpk" },
+      { titulo: "El gozo", yt: "BqhYNGisbDw" },
+      { titulo: "Alaba", yt: "fxWHgArBZFc" },
+      { titulo: "Nueva criatura", yt: "IfZDmAFZ5UY" },
+      { titulo: "Y su nombre es Jesús", yt: "zPJ0lhtmULI" }
+    ]
+  },
+
+  // GUARDADO, NO SE MUESTRA (oculto: true). Para volver a mostrarlo, poner oculto: false.
+  oculto: true,
   repertorio: [
     { titulo: "Fiel hacia mí", autor: "Israel Houghton" },
     { titulo: "Por toda la tierra", autor: "Verbo y Vida" }

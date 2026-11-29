@@ -1,16 +1,18 @@
 /* =====================================================================
    DATOS DE LA CONVENCIÓN
    ---------------------------------------------------------------------
-   REAL (de la línea gráfica): nombre, lema, fechas, sede, horarios de
-   cultos y equipos responsables, países que vienen.
-   DE EJEMPLO: nombres de personas, teléfonos, habitaciones, vuelos,
-   casas de hospedaje, comedor, firma de la bienvenida.
+   REAL (del documento de la convención): cultos, comidas, delegaciones,
+   vuelos, hospedajes y contactos.
+   FALTA: números de Comunicaciones y Consejería, habitaciones, horario de
+   llegada de Brasil, regreso de Brasil y Argentina.
    Mientras "demo" sea true, WhatsApp y llamar NO abren números reales.
    ===================================================================== */
 window.DATA = {
   demo: true,
   // Planilla en línea (Google Sheets). Vacío = usa los datos de este archivo. Ver hoja.js y LEEME.md
   hoja: { id: "" },
+  // Base de datos en línea (Supabase). La clave es la pública: los datos privados los protegen las reglas de la base.
+  db: { url: "https://tqhkbzasbkstxkbkwtyf.supabase.co", key: "sb_publishable_pUBUpr4hdHSKvUl7SzkDoQ_ozmvtuns" },
 
   evento: {
     iglesia: "Iglesia Evangélica Apostólica del Nombre de Jesús",
@@ -21,7 +23,7 @@ window.DATA = {
     inicio: "2026-12-05",
     fin: "2026-12-06",
     sede: "Teatro Cervantes · Hotel Esplendor",
-    firma: { nombre: "Pr. Héctor Almada (ejemplo)", cargo: "Comisión organizadora" },
+    firma: { nombre: "Comisión de la Convención Nacional", cargo: "IEANJESÚS Uruguay" },
     portada: {
       es: "Es un placer tenerte con nosotros. Sabemos que vas a ser de mucha bendición en esta Convención y queremos que la disfrutes al máximo. Por eso preparamos este portal: todo lo de tu estadía, en tu mano.",
       pt: "É uma alegria ter você conosco. Sabemos que você será uma grande bênção nesta Convenção e queremos que aproveite ao máximo. Por isso preparamos este portal: tudo da sua estadia, na palma da mão."
@@ -34,9 +36,9 @@ window.DATA = {
     anterior: "Convención 2025 · «Llamados para servir»",
     emergencias: "911",
     // Al terminar la convención, el portal invita a mandar fotos y testimonios a este WhatsApp
-    comunicaciones: { nombre: "Comunicaciones IEANJESÚS Uruguay", whatsapp: "+598 99 000 012" },
+    comunicaciones: { nombre: "Comunicaciones IEANJESÚS Uruguay", whatsapp: "+598 99 882 240" },
     // Oración y consejería: abre WhatsApp en privado con un pastor (número de ejemplo)
-    consejeria: { nombre: "Oración y consejería", whatsapp: "+598 99 000 013" }
+    consejeria: { nombre: "Oración y consejería", whatsapp: "+598 97 432 948" }
   },
 
   /* Foto que ve cada persona en "Tu llegada", según cómo llega. */
@@ -60,112 +62,57 @@ window.DATA = {
     { foto: "img/culto4.jpg", texto: "El salón lleno" }
   ],
 
-  avisos: [
-    { texto: "Versión de ejemplo: los nombres y teléfonos todavía no son los reales." }
-  ],
+  avisos: [],
 
   paises: [
     /* encargado = la persona que acompaña a esa delegación (aparece en el asistente de chat) */
-    { id: "br", nombre: "Brasil", lang: "pt", encargado: "c10" },
-    { id: "ar", nombre: "Argentina", lang: "es", encargado: "c11" },
-    { id: "co", nombre: "Colombia", lang: "es", encargado: "c11" },
-    { id: "ec", nombre: "Ecuador", lang: "es", encargado: "c11" },
-    { id: "cl", nombre: "Chile", lang: "es", encargado: "c10" },
-    { id: "us", nombre: "Estados Unidos", lang: "es", encargado: "c10" }
+    { id: "br", nombre: "Brasil", lang: "pt", encargado: "c_abel" },
+    { id: "ar", nombre: "Argentina", lang: "es", encargado: "c_jorge" },
+    { id: "co", nombre: "Colombia", lang: "es", encargado: "c_hector" },
+    { id: "ec", nombre: "Ecuador", lang: "es", encargado: "c_franklin" },
+    { id: "cl", nombre: "Chile", lang: "es", encargado: "c_jorge" },
+    { id: "us", nombre: "Estados Unidos", lang: "es", encargado: "c_franklin" }
   ],
 
-  alojamientos: [
+  /* aprox: true = casa de familia; el mapa marca la zona, no la casa. La dirección la da el anfitrión. */
+  alojamientos: [ // el hotel; los demás hospedajes están en la base
     { id: "hotel", nombre: "Hotel Esplendor Cervantes", tipo: "Hotel", direccion: "Soriano 868, Centro, Montevideo",
-      lat: -34.9083342, lng: -56.1975172, checkin: "15:00", checkout: "11:00", desayuno: "07:00 a 10:30",
+      lat: -34.9083342, lng: -56.1975172, checkin: "15:00", checkout: "11:00", desayuno: "Buffet en el hotel",
       foto: "img/hotel.jpg", fotoPos: "50% 30%", maps: "https://maps.app.goo.gl/Ue2mnhVdcpa3Tnw56",
-      nota: "Edificio de 1920 en el Barrio de las Artes. La convención es acá mismo, en el Teatro Cervantes." },
-    { id: "casa1", nombre: "Casa Familia Pereira (ejemplo)", tipo: "Casa de hospedaje", direccion: "Calle de ejemplo 1234, La Blanqueada",
-      lat: -34.8935, lng: -56.1585, checkin: "A coordinar", checkout: "A coordinar", desayuno: "Incluido" },
-    { id: "casa2", nombre: "Casa Hogar Betania (ejemplo)", tipo: "Casa de hospedaje", direccion: "Calle de ejemplo 567, Cordón",
-      lat: -34.9025, lng: -56.1795, checkin: "A coordinar", checkout: "A coordinar", desayuno: "Incluido" }
+      nota: "Edificio de 1920 en el Barrio de las Artes. La convención es acá mismo, en el Teatro Cervantes." }
   ],
 
-  /* Áreas reales de las comisiones; nombres y números de ejemplo. paises: [] = todos */
+  /* paises: [] = lo ven todos */
   contactos: [
-    { id: "c1", area: "Traslado de delegaciones", nombre: "Pr. Walter Ibáñez", whatsapp: "+598 99 000 001", horario: "Todo el día", paises: [] },
-    { id: "c2", area: "Hospedaje", nombre: "Pr. Julio Cardozo", whatsapp: "+598 99 000 002", horario: "8:00 a 22:00", paises: [] },
-    { id: "c3", area: "Recepción", nombre: "Hna. Marta Torres", whatsapp: "+598 99 000 003", horario: "Durante los cultos", paises: [] },
-    { id: "c4", area: "Chofer", nombre: "Hno. Sergio Núñez", detalle: "Van 1", whatsapp: "+598 99 000 004", horario: "Según programa", paises: ["br", "cl", "us"] },
-    { id: "c5", area: "Chofer", nombre: "Hno. Marcelo Silva", detalle: "Van 2", whatsapp: "+598 99 000 005", horario: "Según programa", paises: ["ar"] },
-    { id: "c6", area: "Chofer", nombre: "Hno. Javier Cabrera", detalle: "Van 3", whatsapp: "+598 99 000 006", horario: "Según programa", paises: ["co", "ec"] },
-    { id: "c7", area: "Alimentación", nombre: "Hna. Rosa Fernández", whatsapp: "+598 99 000 007", horario: "7:00 a 21:00", paises: [] },
-    { id: "c8", area: "Vigilancia", nombre: "Pr. Gabriel Martínez", whatsapp: "+598 99 000 008", horario: "Todo el día", paises: [] },
-    { id: "c10", area: "Encargada de tu delegación", nombre: "Hna. Silvia Rodríguez", whatsapp: "+598 99 000 010", horario: "Todo el día", paises: ["br", "cl", "us"] },
-    { id: "c11", area: "Encargado de tu delegación", nombre: "Pr. Óscar Viera", whatsapp: "+598 99 000 011", horario: "Todo el día", paises: ["ar", "co", "ec"] },
-    { id: "c9", area: "Protocolo", nombre: "Pr. Daniel Quintana", whatsapp: "+598 99 000 009", horario: "Durante los cultos", paises: [] }
+    { id: "c_franklin", area: "Recepción de invitados", nombre: "P. Franklin Salas", whatsapp: "+598 97 432 948", horario: "Todo el día", paises: ["ec", "us"] },
+    { id: "c_abel", area: "Delegación de Brasil", nombre: "P. Abel González", whatsapp: "+598 97 080 606", horario: "Todo el día", paises: ["br", "ec"] },
+    { id: "c_karol", area: "Delegación de Brasil", nombre: "Karol de Cortés", whatsapp: "+598 97 458 806", horario: "Todo el día", paises: ["br"] },
+    { id: "c_jorge", area: "Delegaciones de Argentina y Chile", nombre: "P. Jorge Cevallos", whatsapp: "+598 93 659 047", horario: "Todo el día", paises: ["ar", "cl"] },
+    { id: "c_hector", area: "Delegación de Colombia", nombre: "P. Héctor Rúa", whatsapp: "+598 97 665 370", horario: "Todo el día", paises: ["co"] },
+    { id: "c_william", area: "Traslados de regreso", nombre: "P. William Jiménez", whatsapp: "", horario: "Según tu vuelo", paises: ["ec", "us"] },
+    { id: "c_erika", area: "Comidas del sábado · El Cerro", nombre: "Ericka Montiel", whatsapp: "+598 93 543 141", horario: "Sábado", paises: [] },
+    { id: "c_abby", area: "Comidas del domingo · Curva de Maroñas", nombre: "Abigail Oña", whatsapp: "+598 91 321 056", horario: "Domingo", paises: [] }
   ],
 
-  /* Personas de EJEMPLO. pin de prueba: 1234 */
-  personas: [
-    { id: "br1", pais: "br", nombre: "Pr. Rafael Moreira", rango: "Pastor", whatsapp: "+55 11 90000 0001", alojamiento: "hotel", habitacion: "502", comparte: "Pr. Tiago Nunes",
-      llegada: { medio: "bus", fecha: "2026-12-04", hora: "08:30", numero: "Ómnibus desde Porto Alegre (ejemplo)", punto: "Terminal Tres Cruces" }, transporte: "c1", chofer: "c4", obs: "", pin: "1234" },
-    { id: "br2", pais: "br", nombre: "Pr. Tiago Nunes", rango: "Pastor", whatsapp: "+55 11 90000 0002", alojamiento: "hotel", habitacion: "502", comparte: "Pr. Rafael Moreira",
-      llegada: { medio: "bus", fecha: "2026-12-04", hora: "08:30", numero: "Ómnibus desde Porto Alegre (ejemplo)", punto: "Terminal Tres Cruces" }, transporte: "c1", chofer: "c4", obs: "", pin: "1234" },
-    { id: "br3", pais: "br", nombre: "Bispo Eduardo Campos", rango: "Obispo", whatsapp: "+55 21 90000 0003", alojamiento: "hotel", habitacion: "601", comparte: "Ir. Helena Campos",
-      llegada: { medio: "bus", fecha: "2026-12-04", hora: "08:30", numero: "Ómnibus desde Porto Alegre (ejemplo)", punto: "Terminal Tres Cruces" }, transporte: "c1", chofer: "c4", obs: "Viaja con su esposa", pin: "1234" },
-    { id: "br4", pais: "br", nombre: "Ir. Camila Rocha", rango: "Misionero", whatsapp: "+55 31 90000 0004", alojamiento: "casa2", habitacion: "Hab. 1", comparte: "—",
-      llegada: { medio: "bus", fecha: "2026-12-04", hora: "08:30", numero: "Ómnibus desde Porto Alegre (ejemplo)", punto: "Terminal Tres Cruces" }, transporte: "c1", chofer: "c4", obs: "Sin gluten", pin: "1234" },
+  /* Una tarjeta por persona (Ecuador, Chile, EE. UU.) o por grupo (Brasil, Argentina).
+     transporte = quien lo recibe. Sin pin = entra directo. */
+  personas: [], // los grupos y sus datos están en la base (con código)
 
-    { id: "ar1", pais: "ar", nombre: "Obispo Daniel Sosa", rango: "Obispo", whatsapp: "+54 11 0000 0001", alojamiento: "hotel", habitacion: "604", comparte: "—",
-      llegada: { medio: "barco", fecha: "2026-12-04", hora: "11:30", numero: "Buquebus (ejemplo)", punto: "Puerto de Montevideo" }, transporte: "c1", chofer: "c5", obs: "", pin: "1234" },
-    { id: "ar2", pais: "ar", nombre: "Pr. Martín Ferreyra", rango: "Pastor", whatsapp: "+54 11 0000 0002", alojamiento: "hotel", habitacion: "505", comparte: "Pr. Gustavo Ledesma",
-      llegada: { medio: "barco", fecha: "2026-12-04", hora: "11:30", numero: "Buquebus (ejemplo)", punto: "Puerto de Montevideo" }, transporte: "c1", chofer: "c5", obs: "", pin: "1234" },
-    { id: "ar3", pais: "ar", nombre: "Pr. Gustavo Ledesma", rango: "Pastor", whatsapp: "+54 351 000 0003", alojamiento: "hotel", habitacion: "505", comparte: "Pr. Martín Ferreyra",
-      llegada: { medio: "barco", fecha: "2026-12-04", hora: "11:30", numero: "Buquebus (ejemplo)", punto: "Puerto de Montevideo" }, transporte: "c1", chofer: "c5", obs: "Diabético", pin: "1234" },
-    { id: "ar4", pais: "ar", nombre: "Hna. Lucía Benítez", rango: "Misionero", whatsapp: "+54 341 000 0004", alojamiento: "casa1", habitacion: "Hab. 2", comparte: "—",
-      llegada: { medio: "barco", fecha: "2026-12-04", hora: "11:30", numero: "Buquebus (ejemplo)", punto: "Puerto de Montevideo" }, transporte: "c1", chofer: "c5", obs: "", pin: "1234" },
-
-    { id: "co1", pais: "co", nombre: "Pr. Andrés Restrepo", rango: "Pastor", whatsapp: "+57 300 000 0001", alojamiento: "hotel", habitacion: "507", comparte: "Hno. Camilo Ospina",
-      llegada: { medio: "avion", fecha: "2026-12-04", hora: "06:55", numero: "Vuelo XX 5005", punto: "Aeropuerto de Carrasco" }, transporte: "c1", chofer: "c6", obs: "", pin: "1234" },
-    { id: "co2", pais: "co", nombre: "Hno. Camilo Ospina", rango: "Hermano/a", whatsapp: "+57 300 000 0002", alojamiento: "hotel", habitacion: "507", comparte: "Pr. Andrés Restrepo",
-      llegada: { medio: "avion", fecha: "2026-12-04", hora: "06:55", numero: "Vuelo XX 5005", punto: "Aeropuerto de Carrasco" }, transporte: "c1", chofer: "c6", obs: "", pin: "1234" },
-    { id: "co3", pais: "co", nombre: "Hna. Paola Cárdenas", rango: "Misionero", whatsapp: "+57 300 000 0003", alojamiento: "casa2", habitacion: "Hab. 2", comparte: "Hna. Diana Mejía",
-      llegada: { medio: "avion", fecha: "2026-12-04", hora: "06:55", numero: "Vuelo XX 5005", punto: "Aeropuerto de Carrasco" }, transporte: "c1", chofer: "c6", obs: "Vegetariana", pin: "1234" },
-    { id: "co4", pais: "co", nombre: "Hna. Diana Mejía", rango: "Hermano/a", whatsapp: "+57 300 000 0004", alojamiento: "casa2", habitacion: "Hab. 2", comparte: "Hna. Paola Cárdenas",
-      llegada: { medio: "avion", fecha: "2026-12-04", hora: "06:55", numero: "Vuelo XX 5005", punto: "Aeropuerto de Carrasco" }, transporte: "c1", chofer: "c6", obs: "", pin: "1234" },
-    { id: "co5", pais: "co", nombre: "Hno. Felipe Arango", rango: "Hermano/a", whatsapp: "+57 300 000 0005", alojamiento: "casa1", habitacion: "Hab. 3", comparte: "—",
-      llegada: { medio: "avion", fecha: "2026-12-04", hora: "21:10", numero: "Vuelo XX 5006", punto: "Aeropuerto de Carrasco" }, transporte: "c1", chofer: "c6", obs: "", pin: "1234" },
-
-    { id: "ec1", pais: "ec", nombre: "Pr. Fernando Cevallos", rango: "Pastor", whatsapp: "+593 9 0000 0001", alojamiento: "hotel", habitacion: "602", comparte: "Hno. Esteban Guerrero",
-      llegada: { medio: "avion", fecha: "2026-12-03", hora: "22:45", numero: "Vuelo XX 4004", punto: "Aeropuerto de Carrasco" }, transporte: "c1", chofer: "c6", obs: "Movilidad reducida: necesita ascensor", pin: "1234" },
-    { id: "ec2", pais: "ec", nombre: "Hno. Esteban Guerrero", rango: "Hermano/a", whatsapp: "+593 9 0000 0002", alojamiento: "hotel", habitacion: "602", comparte: "Pr. Fernando Cevallos",
-      llegada: { medio: "avion", fecha: "2026-12-03", hora: "22:45", numero: "Vuelo XX 4004", punto: "Aeropuerto de Carrasco" }, transporte: "c1", chofer: "c6", obs: "", pin: "1234" },
-
-    { id: "cl1", pais: "cl", nombre: "Pr. Cristián Fuentes", rango: "Pastor", whatsapp: "+56 9 0000 0001", alojamiento: "hotel", habitacion: "509", comparte: "—",
-      llegada: { medio: "avion", fecha: "2026-12-04", hora: "16:05", numero: "Vuelo XX 3003", punto: "Aeropuerto de Carrasco" }, transporte: "c1", chofer: "c4", obs: "", pin: "1234" },
-
-    { id: "us1", pais: "us", nombre: "Hno. Daniel Herrera", rango: "Hermano/a", whatsapp: "+1 305 000 0001", alojamiento: "hotel", habitacion: "510", comparte: "—",
-      llegada: { medio: "avion", fecha: "2026-12-04", hora: "09:20", numero: "Vuelo XX 6006", punto: "Aeropuerto de Carrasco" }, transporte: "c1", chofer: "c4", obs: "Ministra en alabanza", pin: "1234" }
-  ],
-
-  /* Cultos: horarios y equipos REALES. Comidas y traslados: de ejemplo. */
+  /* Cultos (de la escaleta) y comidas (de «Lugares de alimentación»). */
   programa: [
-    { fecha: "2026-12-04", hora: "Todo el día", tipo: "traslado", titulo: "Llegada de delegaciones y traslado al alojamiento", lugar: "aeropuerto" },
-    { fecha: "2026-12-04", hora: "20:00", tipo: "traslado", titulo: "Salida de las vans hacia la Iglesia Curva de Maroñas", nota: "En la puerta del hotel, calle Soriano 868. Horario a confirmar", lugar: "hotel", destino: "curva" },
-    { fecha: "2026-12-04", hora: "20:30", fin: "22:00", tipo: "comida", titulo: "Cena de bienvenida", nota: "Horario a confirmar", lugar: "curva" },
+    { fecha: "2026-12-05", hora: "09:00", tipo: "comida", titulo: "Desayuno", lugar: "cerroiglesia" },
+    { fecha: "2026-12-05", hora: "13:00", tipo: "comida", titulo: "Almuerzo", lugar: "cerroiglesia" },
+    { fecha: "2026-12-05", hora: "16:00", fin: "18:30", tipo: "culto", titulo: "Inicio · Culto 1: El diseño original de Dios", equipo: "Administración Nacional", nota: "Apertura oficial, acto inaugural y bienvenida a las delegaciones. Va a contar con popurrís, alabanzas especiales, Marco Viteri y la predicación de Néstor Hidrogo.", lugar: "teatro", destacado: true },
+    { fecha: "2026-12-05", hora: "19:00", fin: "21:30", tipo: "culto", titulo: "Culto 2: El proceso de la transformación", equipo: "Comité Nacional de Jóvenes", nota: "Noche de poder, culto de jóvenes. Va a contar con popurrís, alabanzas especiales, el Coro Nacional, Marco Viteri y la predicación de Jefferson Chávez.", lugar: "teatro" },
+    { fecha: "2026-12-05", hora: "21:00", tipo: "comida", titulo: "Cena", lugar: "cerroiglesia" },
 
-    { fecha: "2026-12-05", hora: "07:00", fin: "10:30", tipo: "comida", titulo: "Desayuno en el hotel", lugar: "hotel" },
-    { fecha: "2026-12-05", hora: "11:45", tipo: "traslado", titulo: "Salida de las vans hacia la Iglesia Curva de Maroñas", nota: "En la puerta del hotel, calle Soriano 868. Horario a confirmar", lugar: "hotel", destino: "curva" },
-    { fecha: "2026-12-05", hora: "12:30", fin: "14:00", tipo: "comida", titulo: "Almuerzo", nota: "Horario a confirmar", lugar: "curva" },
-    { fecha: "2026-12-05", hora: "16:00", tipo: "culto", titulo: "Culto de apertura", equipo: "Administración Nacional", nota: "Acto de inauguración: Congregación de Melo", lugar: "teatro", destacado: true },
-    { fecha: "2026-12-05", hora: "19:00", tipo: "culto", titulo: "Segundo culto", equipo: "Comité Nacional de Jóvenes", lugar: "teatro" },
-    { fecha: "2026-12-05", hora: "21:30", fin: "22:30", tipo: "comida", titulo: "Cena", nota: "Lugar y horario a confirmar", lugar: "hotel" },
-
-    { fecha: "2026-12-06", hora: "07:00", fin: "09:30", tipo: "comida", titulo: "Desayuno en el hotel", lugar: "hotel" },
-    { fecha: "2026-12-06", hora: "10:00", tipo: "culto", titulo: "Tercer culto", equipo: "Administración Nacional DED", nota: "Acto conmemorativo: Congregación Curva de Maroñas", lugar: "teatro" },
-    { fecha: "2026-12-06", hora: "12:00", tipo: "traslado", titulo: "Salida de las vans hacia la Iglesia El Cerro", nota: "En la puerta del hotel, calle Soriano 868. Horario a confirmar", lugar: "hotel", destino: "cerroiglesia" },
-    { fecha: "2026-12-06", hora: "12:30", fin: "13:45", tipo: "comida", titulo: "Almuerzo", nota: "Horario a confirmar", lugar: "cerroiglesia" },
-    { fecha: "2026-12-06", hora: "14:30", tipo: "culto", titulo: "Cuarto culto", equipo: "Comité Nacional de Damas Dorcas", lugar: "teatro" },
-    { fecha: "2026-12-06", hora: "16:00", tipo: "culto", titulo: "Culto de clausura", equipo: "Comité de Misiones", nota: "Acto de clausura: Congregación El Cerro", lugar: "teatro", destacado: true },
-
-    { fecha: "2026-12-07", hora: "Según tu vuelo", tipo: "traslado", titulo: "Traslados al aeropuerto, puerto y terminal", lugar: "aeropuerto" }
+    { fecha: "2026-12-06", hora: "08:00", tipo: "comida", titulo: "Desayuno", nota: "Los que duermen en el Hotel Esplendor desayunan buffet en el hotel.", lugar: "curva" },
+    { fecha: "2026-12-06", hora: "10:00", fin: "12:30", tipo: "culto", titulo: "Culto 3: Una generación con identidad", equipo: "Administración Nacional DED", nota: "Preludio musical desde las 09:45. Va a contar con popurrís, el himno congregacional, el Coro Nacional, Marco Viteri y la predicación del Ob. Diego González.", lugar: "teatro" },
+    { fecha: "2026-12-06", hora: "13:00", tipo: "comida", titulo: "Almuerzo", lugar: "curva" },
+    { fecha: "2026-12-06", hora: "14:30", fin: "16:00", tipo: "culto", titulo: "Culto 4: Semejantes a Él", equipo: "Comité Nacional de Damas Dorcas", nota: "Va a contar con popurrís, alabanzas especiales, un momento muy especial, Marco Viteri y la predicación de Abel González.", lugar: "teatro" },
+    { fecha: "2026-12-06", hora: "16:00", fin: "18:30", tipo: "culto", titulo: "Culto 5 · Clausura: Hasta que todos lleguemos a la plenitud de Cristo", equipo: "Comité de Misiones", nota: "Oración por las misiones, programa de clausura y popurrís. Predica el Pastor Franklin Salas.", lugar: "teatro", destacado: true },
+    { fecha: "2026-12-06", hora: "21:00", tipo: "comida", titulo: "Cena", lugar: "curva" }
   ],
-
   /* Lugares del mapa. cat: convencion | llegada | turismo | excursion | shopping | comida | salud
      t = tiempo estimado desde el hotel. enHotel = está dentro del hotel. */
   lugares: [

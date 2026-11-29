@@ -208,7 +208,14 @@
   }
   var TITLES = /^(pr\.|pra\.|hno\.|hna\.|ir\.|obispo|bispo|misionero|misionera|dra\.|dr\.)\s+/i;
   function cleanName(n) { var s = String(n).trim(); while (TITLES.test(s)) s = s.replace(TITLES, ""); return s; }
-  function firstName(n) { return cleanName(n).split(/\s+/)[0]; }
+  // Nombre para saludar. En grupos: "Família Silva", "Familia misionera", "Ana y Pedro"
+  function firstName(n) {
+    var s = cleanName(n);
+    if (s.indexOf("·") >= 0) s = s.split("·").pop().trim();
+    if (/^(fam[ií]lia|delegaci[oó]n|grupo|hermanas|esposos)\b/i.test(s)) return s;
+    if (/,| y | e /.test(s)) { var ws = s.split(/,\s*| y | e /).map(function (x) { return x.trim().split(/\s+/)[0]; }).filter(Boolean); return ws.slice(0, -1).join(", ") + (ws.length > 1 ? " y " : "") + ws[ws.length - 1]; }
+    return s.split(/\s+/)[0];
+  }
   function initials(n) { var w = cleanName(n).split(/\s+/); return ((w[0] || "")[0] + ((w[1] || "")[0] || "")).toUpperCase(); }
   var AV = ["#8E2A1F", "#B4511A", "#2F6B55", "#3D5A80", "#6B4423", "#7A2E4A", "#2B7A8C", "#A0661F"];
   function avColor(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return AV[h % AV.length]; }
@@ -227,7 +234,11 @@
     var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
   }
-  function myBase() { var p = person(); return p ? aloj(p.alojamiento) : D.alojamientos[0]; }
+  // sinZona = no sabemos dónde queda: las distancias se miden desde la sede
+  function myBase() { var a = person() && aloj(person().alojamiento); return a && !a.sinZona ? a : D.alojamientos[0]; }
+  // persona con sus datos completos (con la base, solo después de poner su código)
+  function full(id) { var p = byId(D.personas, id); return !!p && !p.bloqueado; }
+  function hasRoom(p) { return p.habitacion && p.habitacion !== "—"; }
   function inMyBase(pl) { var b = myBase(); return pl.id === b.id || (pl.enHotel && b.id === "hotel"); }
   function distText(km) { return km < 1 ? Math.round(km * 100) * 10 + " m" : km.toFixed(km < 10 ? 1 : 0).replace(".", ",") + " km"; }
   function timeText(pl) {
@@ -300,7 +311,7 @@
       '<button class="back press" data-a="go" data-v="names">' + I.back + T("back") + "</button>" +
       '<div class="pin">' + avatar(p.id, p.nombre) + '<div class="pin-name">' + esc(p.nombre) + '</div><div class="pin-hint">' + T("enterPin") + "</div>" +
       '<div class="dots' + (S.pinError ? " shake" : "") + '">' + dots + '</div><div class="pin-error" role="alert">' + (S.pinError ? T("wrongPin") : "") + "</div>" +
-      '<div class="keypad">' + keys + "</div>" + (D.demo ? '<div class="demo">' + T("demoPin") + "</div>" : "") + "</div></div></div>";
+      '<div class="keypad">' + keys + "</div>" + (D.demo && !window.DB_ON ? '<div class="demo">' + T("demoPin") + "</div>" : "") + "</div></div></div>";
   }
 
   function vWelcome() {
@@ -408,8 +419,8 @@
   function personRow(c, label) {
     if (!c) return "";
     return '<div class="person">' + avatar(c.id, c.nombre) + '<div class="person-info"><small>' + esc(label) + "</small><b>" + esc(c.nombre) + "</b>" + (c.detalle ? "<span>" + esc(c.detalle) + "</span>" : "") + "</div>" +
-      '<button class="ibtn wa" aria-label="WhatsApp ' + esc(c.nombre) + '" data-a="wa" data-v="' + c.id + '">' + I.wa + "</button>" +
-      '<button class="ibtn call" aria-label="Llamar a ' + esc(c.nombre) + '" data-a="call" data-v="' + c.id + '">' + I.phone + "</button></div>";
+      (c.whatsapp ? '<button class="ibtn wa" aria-label="WhatsApp ' + esc(c.nombre) + '" data-a="wa" data-v="' + c.id + '">' + I.wa + "</button>" +
+      '<button class="ibtn call" aria-label="Llamar a ' + esc(c.nombre) + '" data-a="call" data-v="' + c.id + '">' + I.phone + "</button>" : "") + "</div>";
   }
   function myAgenda() {
     var p = person(), items = D.programa.slice();
@@ -445,17 +456,17 @@
 
     h += blk('<h2 class="h">' + T("myStay") + "</h2>" +
       '<div class="panel"><div class="stay">' + (a.foto ? '<img src="' + a.foto + '" alt="' + esc(a.nombre) + '">' : '<div class="stay-noimg">' + I.bed + "</div>") +
-      "<div><h3>" + esc(a.nombre) + "</h3><p>" + esc(a.direccion) + '</p><div class="room"><b>' + esc(p.habitacion) + "</b><span>" + T("room") + "</span></div></div></div>" +
+      "<div><h3>" + esc(a.nombre) + "</h3><p>" + esc(a.direccion) + "</p>" + (hasRoom(p) ? '<div class="room"><b>' + esc(p.habitacion) + "</b><span>" + T("room") + "</span></div>" : "") + "</div></div>" +
       (a.id === "hotel" ? '<div class="finding">' + T("sameHotel") + "</div>" : "") +
-      '<div class="kv"><div><span>' + T("shares") + "</span><b>" + esc(p.comparte || "—") + "</b></div><div><span>" + T("checkin") + " / " + T("checkout") + "</span><b>" + esc(a.checkin) + " · " + esc(a.checkout) + "</b></div><div><span>" + T("breakfast") + "</span><b>" + esc(a.desayuno) + "</b></div></div>" +
-      '<div class="actions"><button class="act press" data-a="seeMap" data-v="' + a.id + '">' + I.pin + T("seeMap") + '</button><button class="act dark press" data-a="dir" data-v="' + a.id + '">' + I.nav + T("directions") + "</button></div></div>");
+      '<div class="kv">' + (p.comparte && p.comparte !== "—" ? "<div><span>" + T("shares") + "</span><b>" + esc(p.comparte) + "</b></div>" : "") + "<div><span>" + T("checkin") + " / " + T("checkout") + "</span><b>" + esc(a.checkin) + " · " + esc(a.checkout) + "</b></div><div><span>" + T("breakfast") + "</span><b>" + esc(a.desayuno) + "</b></div></div>" +
+      (a.aprox ? "" : '<div class="actions"><button class="act press" data-a="seeMap" data-v="' + a.id + '">' + I.pin + T("seeMap") + '</button><button class="act dark press" data-a="dir" data-v="' + a.id + '">' + I.nav + T("directions") + "</button></div>") + "</div>");
 
     if (p.llegada) {
       var ll = (D.llegadas || {})[p.llegada.medio];
       h += blk('<h2 class="h">' + T("arrival") + "</h2>" +
         '<div class="panel">' + (ll ? '<figure class="arrive-photo"><img src="' + ll.foto + '" alt="' + esc(ll.texto) + '"><figcaption>' + esc(ll.texto) + "</figcaption></figure>" : "") +
-        '<div class="arrive"><div class="big">' + esc(fmt(p.llegada.fecha, { weekday: "short", day: "numeric", month: "short" })) + " · <em>" + esc(p.llegada.hora) + "</em></div><p>" + esc(p.llegada.numero) + " · " + esc(p.llegada.punto) + "</p></div>" +
-        personRow(contact(p.transporte), T("receives")) + personRow(contact(p.chofer), T("driver")) + "</div>");
+        '<div class="arrive"><div class="big">' + esc(fmt(p.llegada.fecha, { weekday: "short", day: "numeric", month: "short" })) + (p.llegada.hora ? " · <em>" + esc(p.llegada.hora) + "</em>" : "") + "</div><p>" + esc([p.llegada.numero, p.llegada.punto].filter(Boolean).join(" · ")) + "</p></div>" +
+        personRow(contact(p.transporte), T("receives")) + personRow(contact(p.chofer), LT("También te acompaña", "Também acompanha você")) + "</div>");
     }
 
     var nx = ahora ? null : nextItem();
@@ -564,6 +575,18 @@
   function progSeg() {
     return '<div class="pseg"><button class="' + (S.progView !== "musica" ? "on" : "") + '" data-a="pview" data-v="cultos">' + I.cal + LT("Programa", "Programa") + '</button><button class="' + (S.progView === "musica" ? "on" : "") + '" data-a="pview" data-v="musica">' + I.music + LT("Música", "Música") + "</button></div>";
   }
+  // Lo que se ve: coro lema y canciones del invitado (YouTube se carga solo al tocar)
+  function musicaVisible(M) {
+    var h = "";
+    if (M.lema) h += '<h2 class="h">' + LT("Coro lema", "Coro lema") + '</h2><div class="panel lema"><h3>' + esc(M.lema.titulo) + '</h3><div class="lyrics">' + esc(M.lema.letra).replace(/\n/g, "<br>") + "</div></div>";
+    if (M.invitado && M.invitado.canciones.length) {
+      h += '<h2 class="h">' + LT("Canciones de ", "Canções de ") + esc(M.invitado.nombre) + '</h2><div class="yt-list">' + M.invitado.canciones.map(function (s) {
+        return '<div class="yt"><div class="yt-media" role="button" aria-label="' + esc(LT("Reproducir ", "Tocar ") + s.titulo) + '" data-a="ytPlay" data-v="' + esc(s.yt) + '"><img src="https://i.ytimg.com/vi/' + esc(s.yt) + '/hqdefault.jpg" alt="" loading="lazy"><span class="yt-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></div>' +
+          '<div class="yt-cap"><b>' + esc(s.titulo) + '</b><a href="https://youtu.be/' + esc(s.yt) + '" target="_blank" rel="noopener">' + LT("Abrir en YouTube", "Abrir no YouTube") + "</a></div></div>";
+      }).join("") + "</div>";
+    }
+    return h;
+  }
   function musicaHTML() {
     var M = window.MUSICA; if (!M) return "";
     var cultos = D.programa.filter(function (x) { return x.tipo === "culto"; }), chev = I.chev.replace("<svg", '<svg class="chev"');
@@ -572,7 +595,9 @@
       if (s.letra) return '<details class="song"><summary>' + I.music + "<b>" + esc(s.titulo) + '</b></summary><div class="lyrics">' + esc(s.letra).replace(/\n/g, "<br>") + "</div></details>";
       return '<a class="song" href="https://www.google.com/search?q=' + encodeURIComponent("letra " + s.titulo + " coro") + '" target="_blank" rel="noopener">' + I.music + "<b>" + esc(s.titulo) + "</b><small>" + LT("Ver letra", "Ver letra") + "</small></a>";
     }
-    var h = '<div class="pad mus"><h2 class="h">' + LT("Canciones de la convención", "Canções da convenção") + '</h2><div class="rows">' + M.repertorio.map(function (s) {
+    var h = '<div class="pad mus">' + musicaVisible(M);
+    if (M.oculto) return h + "</div>";
+    h += '<h2 class="h">' + LT("Canciones de la convención", "Canções da convenção") + '</h2><div class="rows">' + M.repertorio.map(function (s) {
       return '<a class="row" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(s.titulo + " " + s.autor) + '" target="_blank" rel="noopener">' + I.music + '<span class="txt">' + esc(s.titulo) + "<small>" + esc(s.autor) + " · " + LT("escuchar", "ouvir") + "</small></span>" + chev + "</a>";
     }).join("") + "</div>";
     var withSongs = M.cultos.map(function (c, i) { return { c: c, cu: cultos[i] }; }).filter(function (x) { return x.c.coros.length; });
@@ -590,7 +615,8 @@
 
   /* ----- Mapa ----- */
   function mapPlaces() {
-    var p = person(), list = D.lugares.slice(), mine = place(p.alojamiento), hotel = place("hotel");
+    var p = person(), list = D.lugares.slice(), mine = myBase(), hotel = place("hotel");
+    mine = place(mine.id);
     if (hotel.id !== mine.id) list.unshift(hotel);
     list.unshift(mine);
     return list;
@@ -813,7 +839,7 @@
     function row(icon, k, v) { return '<div class="row">' + icon + '<span class="txt"><small style="margin:0 0 1px">' + esc(k) + "</small>" + esc(v) + "</span></div>"; }
     var h = '<div class="me-top">' + avatar(p.id, p.nombre) + "<div><h2>" + esc(p.nombre) + '</h2><p><span class="flag">' + flag(p.pais) + "</span>" + esc(c.nombre) + " · " + esc(p.rango) + "</p></div></div>";
     h += '<div class="pad"><h2 class="h">' + T("myData") + '</h2><div class="rows">' +
-      row(I.bed, T("lodging"), a.nombre + " · " + p.habitacion) + row(I.user, T("shares"), p.comparte || "—") + row(I.phone, T("phone"), p.whatsapp) +
+      row(I.bed, T("lodging"), a.nombre + (hasRoom(p) ? " · " + p.habitacion : "")) + (p.comparte && p.comparte !== "—" ? row(I.user, T("shares"), p.comparte) : "") + (p.whatsapp ? row(I.phone, T("phone"), p.whatsapp) : "") +
       (p.obs ? row(I.book, T("notes"), p.obs) : "") + "</div>";
     h += '<h2 class="h">' + T("settings") + '</h2><div class="rows">' +
       '<div class="row">' + I.globe + '<span class="txt">' + T("language") + '</span><div class="seg"><button class="' + (S.lang === "es" ? "on" : "") + '" data-a="lang" data-v="es">ES</button><button class="' + (S.lang === "pt" ? "on" : "") + '" data-a="lang" data-v="pt">PT</button></div></div>' +
@@ -931,7 +957,7 @@
     // Oración y consejería (WhatsApp privado)
     if (has(/oracion|\borar\b|oren por|consejer|aconselh|oracao|angustia|estoy triste|necesito hablar/)) return LT("Si necesitás oración o hablar con alguien, podés escribirle en privado a un pastor por WhatsApp. Nadie más ve la conversación.", "Se precisar de oração ou falar com alguém, pode escrever em particular para um pastor pelo WhatsApp. Ninguém mais vê a conversa.") + '<div class="bot-acts">' + btn("waCons", "", I.wa + LT("Oración y consejería", "Oração e aconselhamento"), "wa") + "</div>";
     // Música
-    if (has(/musica|\bcoro|canto|cancion|alabanza|himno|vocalista|cantar|cancao|repertorio/)) return LT("Está toda la música de la convención: las canciones, quién toca en cada culto, los coros de avivamiento y la adoración.", "Está toda a música da convenção: as canções, quem toca em cada culto, os coros de avivamento e a adoração.") + '<div class="bot-acts">' + btn("pviewGo", "musica", I.music + LT("Ver la música", "Ver a música")) + "</div>";
+    if (has(/musica|\bcoro|canto|cancion|alabanza|himno|vocalista|cantar|cancao|repertorio/)) return LT("En Música está el coro lema con su letra y las canciones de Marco Viteri para escuchar.", "Em Música está o coro lema com a letra e as canções de Marco Viteri para ouvir.") + '<div class="bot-acts">' + btn("pviewGo", "musica", I.music + LT("Ver la música", "Ver a música")) + "</div>";
     // 2. Hablar con alguien
     if (has(/encargad|responsab|contact|hablar con|whatsapp|llamar|telefono|numero|ligar|falar|alguien|pessoa|persona/)) {
       var e = encargado();
@@ -955,10 +981,10 @@
     }
     // 5. Vans y traslados
     if (has(/\bvan|vans|traslado|transporte|chofer|motorista|onibus|\bbus\b|taxi|uber|como voy|como llego|como vou/)) {
-      var tr = (st.cur ? [st.cur] : []).concat(st.next).filter(function (x) { return x.tipo === "traslado"; }).slice(0, 3), ch = contact(p.chofer);
-      return (tr.length ? LT("Próximas salidas de las vans:", "Próximas saídas das vans:") + "<ul>" + tr.map(line).join("") + "</ul>" : LT("No hay más salidas de vans en el programa.", "Não há mais saídas de vans na programação.")) +
-        LT("Salen de la puerta del hotel, calle Soriano 868. ", "Saem da porta do hotel, rua Soriano 868. ") + (ch ? LT("Tu chofer es <b>", "Seu motorista é <b>") + esc(ch.nombre) + "</b> (" + esc(ch.detalle || "") + ")." : "") +
-        (ch ? '<div class="bot-acts">' + btn("wa", ch.id, I.wa + T("driver"), "wa") + "</div>" : "");
+      var tr = (st.cur ? [st.cur] : []).concat(st.next).filter(function (x) { return x.tipo === "traslado"; }).slice(0, 3), ch = encargado();
+      if (tr.length) return LT("Próximas salidas:", "Próximas saídas:") + "<ul>" + tr.map(line).join("") + "</ul>";
+      return LT("Los traslados los coordina tu encargado", "Os traslados são coordenados pelo seu responsável") + (ch ? ", <b>" + esc(ch.nombre) + "</b>. " + LT("Escribile y te dice cómo ir.", "Escreva e ele explica como ir.") : ".") +
+        (ch && ch.whatsapp ? '<div class="bot-acts">' + btn("wa", ch.id, I.wa + LT("Escribir", "Escrever"), "wa") + "</div>" : "");
     }
     // 6. Cultos y horarios
     if (has(/culto|horario|programa|predica|reunion|servicio|clausura|apertura|que hora|a que hora|cronograma|programac/)) {
@@ -969,14 +995,14 @@
         '<div class="bot-acts">' + btn("goDay", D.evento.inicio, I.cal + LT("Ver programa completo", "Ver programação completa")) + "</div>";
     }
     // 7. Llegada
-    if (has(/llegada|llego|vuelo|aeropuerto|buquebus|barco|chegada|chego|voo|aeroporto|me busca|me buscan|recibe/)) {
+    if (p.llegada && has(/llegada|llego|vuelo|aeropuerto|buquebus|barco|chegada|chego|voo|aeroporto|me busca|me buscan|recibe/)) {
       var r = contact(p.transporte);
-      return LT("Llegás el <b>", "Você chega <b>") + esc(dayName(p.llegada.fecha)) + " " + LT("a las", "às") + " " + esc(p.llegada.hora) + "</b> · " + esc(p.llegada.numero) + " · " + esc(p.llegada.punto) + ". " +
-        LT("Te recibe <b>", "Quem te recebe é <b>") + esc(r.nombre) + "</b>." + '<div class="bot-acts">' + btn("wa", r.id, I.wa + LT("Escribirle", "Escrever"), "wa") + "</div>";
+      return LT("Llegás el <b>", "Você chega <b>") + esc(dayName(p.llegada.fecha)) + (p.llegada.hora ? " " + LT("a las", "às") + " " + esc(p.llegada.hora) : "") + "</b> · " + esc([p.llegada.numero, p.llegada.punto].filter(Boolean).join(" · ")) + ". " +
+        (r ? LT("Te recibe <b>", "Quem te recebe é <b>") + esc(r.nombre) + "</b>." + (r.whatsapp ? '<div class="bot-acts">' + btn("wa", r.id, I.wa + LT("Escribirle", "Escrever"), "wa") + "</div>" : "") : "");
     }
     // 8. Hotel y habitación
     if (has(/hotel|habitacion|cuarto|dormir|duermo|alojamiento|hospedaje|check|quarto|hospedagem|compart|llave|desayuno/)) {
-      return LT("Te alojás en <b>", "Você fica no <b>") + esc(a.nombre) + "</b> (" + esc(a.direccion) + "), " + LT("habitación", "quarto") + " <b>" + esc(p.habitacion) + "</b>" +
+      return LT("Te alojás en <b>", "Você fica no <b>") + esc(a.nombre) + "</b> (" + esc(a.direccion) + ")" + (hasRoom(p) ? ", " + LT("habitación", "quarto") + " <b>" + esc(p.habitacion) + "</b>" : "") +
         (p.comparte && p.comparte !== "—" ? LT(", con ", ", com ") + esc(p.comparte) : "") + ". Check-in " + esc(a.checkin) + " · check-out " + esc(a.checkout) + ". " + T("breakfast") + ": " + esc(a.desayuno) + "." +
         '<div class="bot-acts">' + btn("seeMap", a.id, I.pin + T("seeMap")) + btn("dir", a.id, I.nav + T("directions")) + "</div>";
     }
@@ -1248,7 +1274,7 @@
   function afterSplash() {
     session.set("splashSeen", true);
     var saved = store.get("person");
-    if (saved && byId(D.personas, saved)) { S.view = entryView(saved); }
+    if (saved && full(saved)) { S.view = entryView(saved); }
     else S.view = "flags";
     render();
   }
@@ -1267,6 +1293,17 @@
     S.pin += k; S.pinError = false;
     if (S.pin.length === 4) {
       var p = person();
+      if (window.DB_ON) {
+        var code = S.pin; S.pin = ""; render();
+        DB_LOGIN(p.id, code).then(function (r) {
+          if (r) { login(p.id); return; }
+          if (r === null) { toast(LT("Sin conexión: probá de nuevo con internet", "Sem conexão: tente de novo com internet")); return; }
+          S.pinError = true; render();
+          if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
+          setTimeout(function () { if (S.view === "pin") { S.pinError = false; render(); } }, 1100);
+        });
+        return;
+      }
       if (S.pin === String(p.pin)) { var dd = document.querySelector(".dots"); if (dd) dd.innerHTML = "<i class='on'></i><i class='on'></i><i class='on'></i><i class='on'></i>"; S.pin = ""; setTimeout(function () { login(p.id); }, 220); return; }
       S.pinError = true; S.pin = ""; render();
       if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
@@ -1366,7 +1403,7 @@
   /* ----- Guardar para usar sin internet ----- */
   /* El mapa de OpenStreetMap no permite descargar zonas enteras por adelantado:
      el portal guarda automáticamente las partes del mapa que la persona ya miró (sw.js). */
-  var SHELL = ["./", "index.html", "styles.css", "fonts.css", "app.js", "data.js", "musica.js", "preparacion.js", "hoja.js", "notif.js", "manifest.webmanifest", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
+  var SHELL = ["./", "index.html", "styles.css", "fonts.css", "app.js", "data.js", "musica.js", "preparacion.js", "db.js", "notif.js", "manifest.webmanifest", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
     "icons/icon-192.png", "icons/icon-512.png", "fonts/oswald-300_600.woff2", "fonts/poppins-400.woff2", "fonts/poppins-500.woff2", "fonts/poppins-600.woff2", "fonts/poppins-700.woff2",
     "img/aeropuerto.jpg", "img/aplauso.jpg", "img/artigas.jpg", "img/buquebus.jpg", "img/cerro.jpg", "img/culto1.jpg", "img/culto2.jpg", "img/culto4.jpg", "img/curva-grupo.jpg", "img/curva.jpg", "img/familia.jpg", "img/hotel.jpg", "img/jovenes.jpg", "img/logo.png", "img/montevideo.jpg", "img/musica.jpg", "img/ofrenda.jpg", "img/oracion2.jpg", "img/predica.jpg", "img/salon.jpg", "img/teatro.jpg", "img/lugares/18julio.jpg", "img/lugares/atlantida.jpg", "img/lugares/casapueblo.jpg", "img/lugares/centenario.jpg", "img/lugares/cerro.jpg", "img/lugares/ciudadvieja.jpg", "img/lugares/colonia.jpg", "img/lugares/legislativo.jpg", "img/lugares/matriz.jpg", "img/lugares/mercado.jpg", "img/lugares/mirador.jpg", "img/lugares/piriapolis.jpg", "img/lugares/pocitos.jpg", "img/lugares/punta.jpg", "img/lugares/rambla.jpg", "img/lugares/rodo.jpg", "img/lugares/solis.jpg", "img/lugares/mam.jpg", "img/lugares/s_puntacarretas.jpg", "img/lugares/trescruces.jpg"];
   function saveOffline() {
@@ -1374,7 +1411,7 @@
     if (!("caches" in window)) return toast("Este navegador no permite guardar sin internet.");
     if (!navigator.onLine) return toast(T("offline"));
     S.dl = { done: 0, total: SHELL.length }; refreshOff();
-    caches.open("conv-shell-v8").then(function (shellC) {
+    caches.open("conv-shell-v10").then(function (shellC) {
       function step() { S.dl.done++; refreshOff(); }
       return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "reload" }).then(function (r) { if (r.ok) return shellC.put(u, r); }).catch(function () {}).then(step); }));
     }).then(function () {
@@ -1392,7 +1429,7 @@
       case "splashGo": afterSplash(); break;
       case "flag": S.country = v; S.lang = store.get("lang") || country(v).lang; S.view = "names"; render(); break;
       case "go": S.view = v; S.pin = ""; S.pinError = false; if (v === "flags") S.lang = "es"; render(); break;
-      case "person": S.personId = v; S.pin = ""; S.view = "pin"; render(); break;
+      case "person": var pp = byId(D.personas, v); if (pp && !pp.pin) { login(v); break; } S.personId = v; S.pin = ""; S.view = "pin"; render(); break;
       case "key": pressKey(v); break;
       case "keydel": S.pin = S.pin.slice(0, -1); render(); break;
       case "welcomeNext": S.view = store.get("seen_" + S.personId) ? "app" : wantsInstallScreen() ? "install" : "tutorial"; render(); break;
@@ -1455,6 +1492,7 @@
       case "pviewGo": closeModal(); S.prevTab = S.tab; S.tab = "programa"; S.progView = v; render(); break;
       case "waCons": openCons(); break;
       case "pview": S.progView = v; var c1 = document.getElementById("content"); render(); var c2 = document.getElementById("content"); if (c2) c2.scrollTop = 0; break;
+      case "ytPlay": el.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v) + '?autoplay=1&playsinline=1&rel=0" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'; el.removeAttribute("data-a"); break;
       case "logout":
         modal("<h3>" + LT("¿Cerrar sesión?", "Sair?") + "</h3><p>" + LT("El portal va a empezar de nuevo, como la primera vez: vas a elegir tu bandera, tu nombre y poner tu PIN.", "O portal vai recomeçar como na primeira vez: você vai escolher sua bandeira, seu nome e digitar seu PIN.") + "</p>" +
           '<div class="btn-row"><button class="btn btn-primary press" data-a="logoutYes">' + I.out + LT("Cerrar sesión", "Sair") + "</button></div>");
@@ -1508,6 +1546,7 @@
   // Borra lo que este teléfono recuerda (persona, idioma, bienvenidas vistas) cada vez que se abre con ese enlace.
   // También lo usa «Cerrar sesión» en Perfil. (Lo guardado para usar sin internet se conserva.)
   function resetAll() {
+    if (window.DB_LOGOUT) DB_LOGOUT();
     try {
       Object.keys(localStorage).forEach(function (k) { if (k.indexOf("conv_") === 0) localStorage.removeItem(k); });
       Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf("conv_") === 0) sessionStorage.removeItem(k); });
@@ -1535,7 +1574,7 @@
   store.set("lastOpen", NOW().getTime());
 
   var saved = store.get("person");
-  if (saved && byId(D.personas, saved)) {
+  if (saved && full(saved)) {
     var sp = byId(D.personas, saved);
     S.personId = saved; S.country = sp.pais; S.lang = store.get("lang") || country(sp.pais).lang;
   } else if (saved) store.del("person");
@@ -1544,9 +1583,22 @@
   if (irM && TAB_ORDER.indexOf(irM[1]) >= 0) { S.tab = irM[1]; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   setTimeout(notifyCheck, 2500);
   // Planilla en línea: si hay cambios, se redibuja con los datos nuevos
-  function hojaChanged() {
-    if (S.personId && !person()) { S.personId = null; store.del("person"); if (S.view === "app") S.view = "flags"; }
-    if (S.view === "app" || S.view === "flags" || S.view === "names") { render(); if (S.view === "app") toast(LT("Información actualizada", "Informação atualizada")); }
+  function hojaChanged(nuevos) {
+    if (S.personId && store.get("person") === S.personId && !full(S.personId)) { S.personId = null; store.del("person"); if (S.view !== "splash" && S.view !== "flags" && S.view !== "names" && S.view !== "pin") S.view = "flags"; }
+    if (S.view === "app" || S.view === "flags" || S.view === "names") {
+      render();
+      if (S.view === "app") toast(nuevos && nuevos.length ? nuevos[0].texto : LT("Información actualizada", "Informação atualizada"));
+    }
+  }
+  window.DB_ONCHANGE = hojaChanged;
+  // Link personal del grupo (?g=…&c=…): entra directo
+  if (window.DB_LINK) {
+    var lk = window.DB_LINK;
+    DB_LOGIN(lk.id, lk.c).then(function (r) {
+      var gp = r && byId(D.personas, lk.id);
+      if (gp) { S.country = gp.pais; S.lang = store.get("lang") || country(gp.pais).lang; session.set("splashSeen", true); login(lk.id); }
+      else if (r === false) toast(LT("Ese link ya no es válido. Elegí tu nombre y poné tu código.", "Esse link não é mais válido. Escolha seu nome e digite seu código."));
+    });
   }
   if (window.HOJA_REFRESH) { setTimeout(function () { HOJA_REFRESH(hojaChanged); }, 800); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") HOJA_REFRESH(hojaChanged); }); }
   // Solo en la versión de ejemplo: abrir una pantalla directa para revisar el diseño (#s=app&p=br1&t=mapa)

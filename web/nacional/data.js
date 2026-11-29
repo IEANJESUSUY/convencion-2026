@@ -1,9 +1,9 @@
 /* =====================================================================
    DATOS · VERSIÓN NACIONAL (un perfil por iglesia, sin clave)
    ---------------------------------------------------------------------
-   REAL: nombre, lema, fechas, sede, horarios de cultos, iglesias,
-   pastores, direcciones (6 exactas, 4 aproximadas), comisiones.
-   DE EJEMPLO: teléfonos y encargados de la convención.
+   REAL: nombre, lema, fechas, sede, cultos (de la escaleta), iglesias,
+   pastores, direcciones (6 exactas, 4 aproximadas), teléfonos de 4 pastores.
+   FALTA: teléfonos de los otros pastores, Comunicaciones y Consejería.
    Mientras "demo" sea true, WhatsApp y llamar NO abren números reales.
    Las fotos de la sede y de la convención anterior se toman de ../img.
    ===================================================================== */
@@ -11,6 +11,8 @@ window.DATA = {
   demo: true,
   // Planilla en línea (Google Sheets). Vacío = usa los datos de este archivo. Ver hoja.js y LEEME.md
   hoja: { id: "" },
+  // Base de datos en línea (Supabase). La clave es la pública: los datos privados los protegen las reglas de la base.
+  db: { url: "https://tqhkbzasbkstxkbkwtyf.supabase.co", key: "sb_publishable_pUBUpr4hdHSKvUl7SzkDoQ_ozmvtuns" },
   nacional: true,
 
   evento: {
@@ -29,8 +31,8 @@ window.DATA = {
     anterior: "Convención 2025 · «Llamados para servir»",
     emergencias: "911",
     fotosAntes: true, // el día antes, el portal pide fotos de los preparativos
-    comunicaciones: { nombre: "Comunicaciones IEANJESÚS Uruguay", whatsapp: "+598 99 000 100" },
-    consejeria: { nombre: "Oración y consejería", whatsapp: "+598 99 000 102" }
+    comunicaciones: { nombre: "Comunicaciones IEANJESÚS Uruguay", whatsapp: "+598 99 882 240" },
+    consejeria: { nombre: "Oración y consejería", whatsapp: "+598 97 432 948" }
   },
 
   galeria: [
@@ -46,80 +48,75 @@ window.DATA = {
     { foto: "../img/culto4.jpg", texto: "El salón lleno" }
   ],
 
-  avisos: [
-    { texto: "Versión de ejemplo: los teléfonos y los encargados todavía no son los reales." }
-  ],
-
-  /* Encargado de la comisión de la convención a nivel nacional (de ejemplo) */
-  nacionalContacto: { id: "nac", area: "Comisión de la Convención · Nacional", nombre: "Pr. Ricardo Méndez", whatsapp: "+598 99 000 101", horario: "Todo el día" },
+  avisos: [],
 
   /* Una tarjeta por iglesia. exacta: false = el mapa marca la ciudad o el barrio, no el templo.
-     encargado = la persona de esa iglesia a cargo de la convención (de ejemplo). */
+     El contacto de cada iglesia es su pastor. pastorTel vacío = sin botones de WhatsApp. */
   iglesias: [
     { id: "maldonado", nombre: "Maldonado", saludo: "Hermanos de Maldonado", depto: "Maldonado",
-      pastor: "Pr. Franklin Salas", pastorTel: "+598 99 000 111", encargado: "Hna. Lucía Pereira", encargadoTel: "+598 99 000 112",
+      pastor: "Pr. Franklin Salas", pastorTel: "+598 97 432 948",
       direccion: "Av. Wilson Ferreira Aldunate y 25 de Agosto, Maldonado", lat: -34.8954677, lng: -54.9595889, exacta: true,
       horarios: ["Jueves 19:30 · reunión general", "Domingo 10:00 · evangelismo en la feria", "Domingo 18:30 · celebración dominical"],
       web: "https://ieanjesusmaldonado.org", facebook: "https://www.facebook.com/profile.php?id=100066598476732",
       foto: "img/iglesias/maldonado.jpg", fotoPos: "50% 45%" },
     { id: "melo", nombre: "Melo", saludo: "Hermanos de Melo", depto: "Cerro Largo",
-      pastor: "Pr. Santiago Pérez", pastorTel: "+598 99 000 121", encargado: "Hno. Martín Silva", encargadoTel: "+598 99 000 122",
+      pastor: "Pr. Santiago Pérez", pastorTel: "",
       direccion: "Ruta 26 Nº 1223, Barrio Murgia, Melo", lat: -32.3767014, lng: -54.158278, exacta: true,
       horarios: ["Martes 19:00", "Domingo 18:00"],
       facebook: "https://www.facebook.com/profile.php?id=100086098477357",
       foto: "img/iglesias/melo.jpg", fotoPos: "50% 55%" },
     { id: "acegua", nombre: "Aceguá", saludo: "Hermanos de Aceguá", depto: "Cerro Largo",
-      pastor: "Pr. Santiago Pérez", pastorTel: "+598 99 000 121", encargado: "Hna. Rosa Machado", encargadoTel: "+598 99 000 132",
+      pastor: "Pr. Santiago Pérez", pastorTel: "",
       direccion: "Aceguá, Cerro Largo", lat: -31.87, lng: -54.162, exacta: false,
       facebook: "https://www.facebook.com/iansjesus.acegua",
       foto: "img/iglesias/acegua.jpg", fotoPos: "50% 72%" },
     { id: "treintaytres", nombre: "Treinta y Tres", saludo: "Hermanos de Treinta y Tres", depto: "Treinta y Tres",
-      pastor: "Pr. Santiago Pérez", pastorTel: "+598 99 000 121", encargado: "Hno. Diego Olivera", encargadoTel: "+598 99 000 142",
+      pastor: "Pr. Santiago Pérez", pastorTel: "",
       direccion: "Diego Lamas y Areguatí, Treinta y Tres", lat: -33.2249465, lng: -54.3822522, exacta: true,
       horarios: ["Sábado 16:00 · actividades especiales"],
       web: "https://sites.google.com/view/iean-jesus-treinta-y-tres/inicio", facebook: "https://www.facebook.com/profile.php?id=100069780722086",
       foto: "img/iglesias/treinta-y-tres.jpg", fotoPos: "50% 40%" },
     { id: "tacuarembo", nombre: "Tacuarembó", saludo: "Hermanos de Tacuarembó", depto: "Tacuarembó",
-      pastor: "Pr. Héctor Rúa", pastorTel: "+598 99 000 151", encargado: "Hna. Carmen Núñez", encargadoTel: "+598 99 000 152",
+      pastor: "Pr. Héctor Rúa", pastorTel: "+598 97 665 370",
       direccion: "Joaquín Correa 176, Tacuarembó", lat: -31.7226756, lng: -55.991354, exacta: true,
       horarios: ["Jueves 17:00", "Domingo 18:00"],
       facebook: "https://www.facebook.com/ieanjesus.tacuarembo",
       foto: "img/iglesias/tacuarembo.jpg", fotoPos: "50% 70%" },
     { id: "artigas", nombre: "Artigas", saludo: "Hermanos de Artigas", depto: "Artigas",
-      pastor: "Pr. Antonio Farro", pastorTel: "+598 99 000 161", encargado: "Hno. Pablo Acosta", encargadoTel: "+598 99 000 162",
+      pastor: "Pr. Antonio Farro", pastorTel: "",
       direccion: "Aparicio Saravia y Zunín Padilla, Artigas", lat: -30.3982248, lng: -56.4598935, exacta: true,
       facebook: "https://www.facebook.com/ieanjesus.artigas.uruguay",
       foto: "img/iglesias/artigas.jpg", fotoPos: "50% 60%" },
     { id: "salto", nombre: "Salto", saludo: "Hermanos de Salto", depto: "Salto",
-      pastor: "Pr. Josué Rivera", pastorTel: "+598 99 000 171", encargado: "Hna. Andrea Suárez", encargadoTel: "+598 99 000 172",
+      pastor: "Pr. Josué Rivera", pastorTel: "",
       direccion: "Salto", lat: -31.3833, lng: -57.9667, exacta: false,
       facebook: "https://www.facebook.com/profile.php?id=100016911125717",
       foto: "img/iglesias/salto.jpg", fotoPos: "50% 88%" },
     { id: "curva", nombre: "Curva de Maroñas", saludo: "Hermanos de Curva de Maroñas", depto: "Montevideo",
-      pastor: "Pr. Jorge Cevallos", pastorTel: "+598 99 000 181", encargado: "Hno. Gustavo Ferreira", encargadoTel: "+598 99 000 182",
+      pastor: "Pr. Jorge Cevallos", pastorTel: "+598 93 659 047",
       direccion: "Roma 5064, entre Av. Belloni y Camino Maldonado, Montevideo", lat: -34.854865, lng: -56.133439, exacta: true,
       facebook: "https://www.facebook.com/profile.php?id=100064568956981",
       foto: "img/iglesias/curva.jpg", fotoPos: "50% 55%" },
     { id: "elcerro", nombre: "El Cerro", saludo: "Hermanos de El Cerro", depto: "Montevideo",
-      pastor: "Pr. Abel González", pastorTel: "+598 99 000 191", encargado: "Hna. Patricia Rodríguez", encargadoTel: "+598 99 000 192",
+      pastor: "Pr. Abel González", pastorTel: "+598 97 080 606",
       direccion: "Barrio Cerro, Montevideo", lat: -34.8862, lng: -56.2567, exacta: false,
       facebook: "https://www.facebook.com/profile.php?id=100092995239132",
       foto: "img/iglesias/el-cerro.jpg", fotoPos: "50% 50%" },
     { id: "lapaz", nombre: "La Paz", saludo: "Hermanos de La Paz", depto: "Canelones", nueva: true,
-      pastor: "Pr. William Jiménez", pastorTel: "+598 99 000 201", encargado: "Hno. Javier Cabrera", encargadoTel: "+598 99 000 202",
+      pastor: "Pr. William Jiménez", pastorTel: "",
       direccion: "La Paz, Canelones", lat: -34.7606, lng: -56.2253, exacta: false,
       facebook: "https://www.facebook.com/profile.php?id=61595336649599",
       foto: "img/iglesias/la-paz.jpg", fotoPos: "50% 78%" }
   ],
 
   comisiones: [],
-  /* Solo los cultos (comision = quién lo dirige) */
+  /* Solo los cultos (de la escaleta). Duran unas 2 h 30 min. */
   programa: [
-    { fecha: "2026-12-05", hora: "16:00", tipo: "culto", titulo: "Culto de apertura", equipo: "Administración Nacional", comision: "junta", nota: "Acto de inauguración: Congregación de Melo", lugar: "teatro", destacado: true },
-    { fecha: "2026-12-05", hora: "19:00", tipo: "culto", titulo: "Segundo culto", equipo: "Comité Nacional de Jóvenes", comision: "jovenes", lugar: "teatro" },
-    { fecha: "2026-12-06", hora: "10:00", tipo: "culto", titulo: "Tercer culto", equipo: "Administración Nacional DED", comision: "escuela", nota: "Acto conmemorativo: Congregación Curva de Maroñas", lugar: "teatro" },
-    { fecha: "2026-12-06", hora: "14:30", tipo: "culto", titulo: "Cuarto culto", equipo: "Comité Nacional de Damas Dorcas", comision: "dorcas", lugar: "teatro" },
-    { fecha: "2026-12-06", hora: "16:00", tipo: "culto", titulo: "Culto de clausura", equipo: "Comité de Misiones", comision: "misiones", nota: "Acto de clausura: Congregación El Cerro", lugar: "teatro", destacado: true }
+    { fecha: "2026-12-05", hora: "16:00", fin: "18:30", tipo: "culto", titulo: "Inicio · Culto 1: El diseño original de Dios", equipo: "Administración Nacional", nota: "Apertura oficial, acto inaugural y bienvenida a las delegaciones. Va a contar con popurrís, alabanzas especiales, Marco Viteri y la predicación de Néstor Hidrogo.", lugar: "teatro", destacado: true },
+    { fecha: "2026-12-05", hora: "19:00", fin: "21:30", tipo: "culto", titulo: "Culto 2: El proceso de la transformación", equipo: "Comité Nacional de Jóvenes", nota: "Noche de poder, culto de jóvenes. Va a contar con popurrís, alabanzas especiales, el Coro Nacional, Marco Viteri y la predicación de Jefferson Chávez.", lugar: "teatro" },
+    { fecha: "2026-12-06", hora: "10:00", fin: "12:30", tipo: "culto", titulo: "Culto 3: Una generación con identidad", equipo: "Administración Nacional DED", nota: "Preludio musical desde las 09:45. Va a contar con popurrís, el himno congregacional, el Coro Nacional, Marco Viteri y la predicación del Ob. Diego González.", lugar: "teatro" },
+    { fecha: "2026-12-06", hora: "14:30", fin: "16:00", tipo: "culto", titulo: "Culto 4: Semejantes a Él", equipo: "Comité Nacional de Damas Dorcas", nota: "Va a contar con popurrís, alabanzas especiales, un momento muy especial, Marco Viteri y la predicación de Abel González.", lugar: "teatro" },
+    { fecha: "2026-12-06", hora: "16:00", fin: "18:30", tipo: "culto", titulo: "Culto 5 · Clausura: Hasta que todos lleguemos a la plenitud de Cristo", equipo: "Comité de Misiones", nota: "Oración por las misiones, programa de clausura y popurrís. Predica el Pastor Franklin Salas.", lugar: "teatro", destacado: true }
   ],
 
   /* La sede funciona como "base" del mapa */
