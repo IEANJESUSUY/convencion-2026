@@ -22,26 +22,50 @@
   var LUGARES = [["teatro", "Teatro Cervantes"], ["cerroiglesia", "Iglesia El Cerro"], ["curva", "Iglesia Curva de Maroñas"], ["hotel", "Hotel Esplendor"], ["aeropuerto", "Aeropuerto de Carrasco"], ["trescruces", "Terminal Tres Cruces"], ["puerto", "Puerto de Montevideo"], ["", "—"]];
   var MOMENTOS = ["Apertura oficial", "Oración inicial y lectura bíblica", "Popurrí", "Alabanza especial", "Oración", "Ofrenda", "Presentación del predicador", "Predicación", "Coro especial", "Anuncios", "Clausura"];
 
-  var S = { user: null, rol: null, tab: null, rows: {}, lookups: {}, culto: null, pulpito: false, msg: "", signup: false };
+  /* Íconos simples (trazo) */
+  function ico(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>"; }
+  var I = {
+    cal: ico('<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>'),
+    list: ico('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>'),
+    chart: ico('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+    note: ico('<path d="M6 3h9l5 5v13H6z"/><path d="M14 3v6h6M9 13h7M9 17h5"/>'),
+    search: ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+    bell: ico('<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
+    users: ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M17.5 14a6 6 0 0 1 4 6"/>'),
+    bed: ico('<path d="M3 18V6M3 13h18v5M21 13a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="10.5" r="1.8"/>'),
+    phone: ico('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>'),
+    church: ico('<path d="M12 2v4M10 4h4M5 21V11l7-5 7 5v10z"/><path d="M10 21v-5h4v5"/>'),
+    gear: ico('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15.1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.2V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5.9z"/>'),
+    key: ico('<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>'),
+    tablet: ico('<rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
+    eye: ico('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    back: ico('<path d="m15 18-6-6 6-6"/>'),
+    plus: ico('<path d="M12 5v14M5 12h14"/>')
+  };
+
+  var S = { user: null, rol: null, nombre: "", view: "home", rows: {}, lookups: {}, culto: null, pulpito: false, msg: "", signup: false };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lab(list, v) { for (var i = 0; i < list.length; i++) if (list[i][0] === v) return list[i][1]; return v || ""; }
   function $(s) { return document.querySelector(s); }
   function toast(t) { var el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(function () { el.classList.remove("on"); }, 2600); }
   function dia(f) { if (!f) return ""; var d = new Date(f + "T12:00:00"); return d.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }); }
+  function diaCorto(f) { return f ? new Date(f + "T12:00:00").toLocaleDateString("es-UY", { weekday: "short", day: "numeric" }) : ""; }
+  function hhmm(d) { return d.toLocaleTimeString("es-UY", { hour: "2-digit", minute: "2-digit", hour12: false }); }
   function digits(p) { return String(p || "").replace(/\D/g, ""); }
   function slug(s) { return String(s || "x").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 18) + "_" + Math.random().toString(36).slice(2, 5); }
   function grupoLink(g) { return ROOT + "?g=" + encodeURIComponent(g.id) + "&c=" + encodeURIComponent(g.codigo); }
+  function cultoCorto(c) { return c ? c.titulo.split(":")[0].replace("Inicio · ", "") : ""; }
 
-  /* ---------------- Tablas que se editan ---------------- */
+  /* ---------------- Secciones que se editan (tablas) ---------------- */
   var T = {
     programa: {
-      table: "programa", name: "Programa", one: "actividad", order: [["fecha", true], ["hora", true]],
-      lead: "Cultos, comidas y traslados. Si cambiás la hora de algo, el panel te propone avisarles a todos.",
+      table: "programa", name: "Cronograma", one: "actividad", order: [["fecha", true], ["hora", true]],
+      lead: "Todo lo de la convención, en orden. Si cambiás la hora de algo, el panel te propone avisarles a todos. Una actividad sin hora (como el preludio) aparece justo antes de lo que sigue.",
       fields: [
-        { k: "titulo", l: "Título", req: true },
+        { k: "titulo", l: "Qué es", req: true },
         { k: "fecha", l: "Día", type: "date", half: true, req: true }, { k: "tipo", l: "Tipo", type: "select", opts: TIPOS_P, half: true },
-        { k: "hora", l: "Empieza", type: "time", half: true }, { k: "fin", l: "Termina", type: "time", half: true, help: "aprox." },
+        { k: "hora", l: "Empieza", type: "time", half: true, help: "vacío = sin hora" }, { k: "fin", l: "Termina", type: "time", half: true, help: "aprox." },
         { k: "nota", l: "Descripción", type: "textarea", help: "lo que ven los hermanos" },
         { k: "equipo", l: "Quién lo dirige" },
         { k: "lugar", l: "Dónde", type: "select", opts: LUGARES, half: true }, { k: "app", l: "Lo ven", type: "select", opts: APPS, half: true },
@@ -49,30 +73,35 @@
       ],
       defaults: { tipo: "culto", app: "ambas", fecha: "2026-12-05", lugar: "teatro" },
       group: function (r) { return r.fecha; }, groupLabel: dia,
-      card: function (r) {
-        return '<div class="t">' + esc(r.hora || "—") + (r.fin ? "<small>" + esc(r.fin) + "</small>" : "") + '</div><div class="b"><b>' + esc(r.titulo) + "</b>" +
-          (r.nota ? "<p>" + esc(r.nota.slice(0, 110)) + (r.nota.length > 110 ? "…" : "") + "</p>" : "") +
-          '<div class="chips"><span class="chip ' + (r.tipo === "culto" ? "o" : "") + '">' + esc(lab(TIPOS_P, r.tipo)) + '</span><span class="chip">' + esc(lab(APPS, r.app)) + "</span>" + (r.lugar ? '<span class="chip">' + esc(lab(LUGARES, r.lugar)) + "</span>" : "") + "</div></div>";
-      }
+      sort: function (rows) { return ordenarDia(rows); },
+      cols: [
+        { l: "Hora", c: "time", v: function (r) { return r.hora ? esc(r.hora) + (r.fin ? "<small>a " + esc(r.fin) + "</small>" : "") : '<small class="antes">antes</small>'; } },
+        { l: "Actividad", c: "main", v: function (r) { return "<b>" + esc(r.titulo) + "</b>" + (r.nota ? '<span class="sub">' + esc(r.nota.slice(0, 120)) + (r.nota.length > 120 ? "…" : "") + "</span>" : ""); } },
+        { l: "Tipo", v: function (r) { return '<span class="chip ' + (r.tipo === "culto" ? "o" : "") + '">' + esc(lab(TIPOS_P, r.tipo)) + "</span>"; } },
+        { l: "Dónde", v: function (r) { return esc(lab(LUGARES, r.lugar)); } },
+        { l: "Lo ven", v: function (r) { return esc(lab(APPS, r.app)); } }
+      ]
     },
     avisos: {
-      table: "avisos", name: "Avisos", one: "aviso", order: [["creado", false]],
+      table: "avisos", name: "Avisos", one: "aviso", order: [["creado", false]], confirmNew: true,
       lead: "Lo que aparece arriba en Inicio de las apps. Al publicar uno nuevo, les llega como notificación a los que tienen la app abierta o instalada.",
       fields: [
-        { k: "texto", l: "Texto del aviso", type: "textarea", req: true },
+        { k: "texto", l: "Texto del aviso", type: "textarea", req: true, help: "ej: Hay un auto gris mal estacionado en la puerta del teatro, matrícula ABC 1234." },
         { k: "tipo", l: "Tipo", type: "select", opts: TIPOS_A, half: true }, { k: "app", l: "Lo ven", type: "select", opts: APPS, half: true },
         { k: "hasta", l: "Se borra solo el", type: "datetime", help: "opcional" },
         { k: "activo", l: "Publicado", type: "bool" }
       ],
       defaults: { tipo: "aviso", app: "ambas", activo: true },
-      card: function (r) {
-        return '<div class="b ' + (r.activo ? "" : "off") + '"><b>' + esc(r.texto) + '</b><div class="chips"><span class="chip ' + (r.tipo === "horario" || r.tipo === "urgente" ? "r" : r.tipo === "aviso" ? "o" : "g") + '">' + esc(lab(TIPOS_A, r.tipo)) + '</span><span class="chip">' + esc(lab(APPS, r.app)) + "</span>" +
-          (r.activo ? "" : '<span class="chip">No publicado</span>') + '<span class="chip">' + esc(new Date(r.creado).toLocaleString("es-UY", { weekday: "short", hour: "2-digit", minute: "2-digit" })) + "</span></div></div>";
-      }
+      cols: [
+        { l: "Aviso", c: "main", v: function (r) { return '<b class="' + (r.activo ? "" : "off") + '">' + esc(r.texto) + "</b>"; } },
+        { l: "Tipo", v: function (r) { return '<span class="chip ' + (r.tipo === "horario" || r.tipo === "urgente" ? "r" : r.tipo === "aviso" ? "o" : "g") + '">' + esc(lab(TIPOS_A, r.tipo)) + "</span>"; } },
+        { l: "Estado", v: function (r) { return r.activo ? '<span class="chip g">Publicado</span>' : '<span class="chip">No publicado</span>'; } },
+        { l: "Cuándo", v: function (r) { return esc(new Date(r.creado).toLocaleString("es-UY", { weekday: "short", hour: "2-digit", minute: "2-digit" })); } }
+      ]
     },
     grupos: {
-      table: "grupos", name: "Grupos", one: "grupo", order: [["pais", true], ["orden", true]], textId: true,
-      lead: "Cada familia, grupo o persona de las delegaciones. Cada uno entra con su código o con su link personal (mandalo por WhatsApp).",
+      table: "grupos", name: "Grupos de las delegaciones", one: "grupo", order: [["pais", true], ["orden", true]], textId: true,
+      lead: "Cada familia, grupo o persona de las delegaciones. Cada uno entra con su código o con su link personal: mandáselo por WhatsApp.",
       fields: [
         { k: "nombre", l: "Nombre", req: true, help: "ej: Família Silva · Grupo 1 · Familia misionera" },
         { k: "pais", l: "País", type: "select", opts: PAISES, half: true }, { k: "rango", l: "Cuántos son", half: true, help: "ej: 4 personas" },
@@ -87,12 +116,13 @@
       ],
       defaults: { pais: "br", alojamiento: "hotel", orden: 9 },
       group: function (r) { return r.pais; }, groupLabel: function (p) { return lab(PAISES, p); },
-      card: function (r) {
-        var a = lk("alojamientos").filter(function (x) { return x[0] === r.alojamiento; })[0];
-        return '<div class="b"><b>' + esc(r.nombre) + "</b><p>" + esc(r.rango) + (a ? " · " + esc(a[1]) : "") + (r.llegada_fecha ? " · llega " + esc(dia(r.llegada_fecha).split(",")[0]) + (r.llegada_hora ? " " + esc(r.llegada_hora) : "") : "") + "</p>" +
-          '<div class="chips"><span class="chip o">Código <span class="code">' + esc(r.codigo) + "</span></span></div>" +
-          '<div class="row-btns"><button class="btn sm" data-a="copyLink" data-v="' + esc(r.id) + '">Copiar link</button><button class="btn sm" data-a="waLink" data-v="' + esc(r.id) + '">Mandar por WhatsApp</button><button class="btn sm" data-a="verComo" data-v="' + esc(r.id) + '">Ver como</button></div></div>';
-      }
+      cols: [
+        { l: "Grupo", c: "main", v: function (r) { return "<b>" + esc(r.nombre) + '</b><span class="sub">' + esc(r.rango) + "</span>"; } },
+        { l: "Duermen", v: function (r) { var a = lk("alojamientos").filter(function (x) { return x[0] === r.alojamiento; })[0]; return a ? esc(a[1]) : "—"; } },
+        { l: "Llegada", v: function (r) { return r.llegada_fecha ? esc(diaCorto(r.llegada_fecha)) + (r.llegada_hora ? " · " + esc(r.llegada_hora) : "") : "—"; } },
+        { l: "Código", v: function (r) { return '<span class="chip o code">' + esc(r.codigo) + "</span>"; } },
+        { l: "", c: "acts", v: function (r) { return '<button class="btn sm" data-a="copyLink" data-v="' + esc(r.id) + '">Copiar link</button><button class="btn sm" data-a="waLink" data-v="' + esc(r.id) + '">WhatsApp</button><button class="btn sm" data-a="verComo" data-v="' + esc(r.id) + '">' + I.eye + " Ver como</button>"; } }
+      ]
     },
     alojamientos: {
       table: "alojamientos", name: "Hospedajes", one: "hospedaje", order: [["nombre", true]], textId: true,
@@ -108,7 +138,11 @@
         { k: "publico", l: "Lo ven todos (solo para el hotel)", type: "bool" }
       ],
       defaults: { checkin: "A coordinar", checkout: "A coordinar", desayuno: "Con la convención (ver programa)", lat: -34.9083342, lng: -56.1975172 },
-      card: function (r) { return '<div class="b"><b>' + esc(r.nombre) + "</b><p>" + esc(r.direccion) + '</p><div class="chips"><span class="chip">' + esc(r.tipo) + "</span>" + (r.publico ? '<span class="chip g">Lo ven todos</span>' : "") + (r.aprox ? '<span class="chip">Zona aproximada</span>' : "") + "</div></div>"; }
+      cols: [
+        { l: "Hospedaje", c: "main", v: function (r) { return "<b>" + esc(r.nombre) + '</b><span class="sub">' + esc(r.direccion) + "</span>"; } },
+        { l: "Tipo", v: function (r) { return esc(r.tipo); } },
+        { l: "Lo ven", v: function (r) { return r.publico ? '<span class="chip g">Todos</span>' : '<span class="chip">Solo su grupo</span>'; } }
+      ]
     },
     contactos: {
       table: "contactos", name: "Contactos", one: "contacto", order: [["orden", true]], textId: true,
@@ -120,7 +154,11 @@
         { k: "orden", l: "Orden", type: "number" }
       ],
       defaults: { horario: "Todo el día", paises: [], orden: 9 },
-      card: function (r) { return '<div class="b"><b>' + esc(r.nombre) + "</b><p>" + esc(r.area) + " · " + esc(r.whatsapp || "sin número") + '</p><div class="chips">' + (r.paises && r.paises.length ? r.paises.map(function (p) { return '<span class="chip">' + esc(lab(PAISES, p)) + "</span>"; }).join("") : '<span class="chip g">Todas las delegaciones</span>') + "</div></div>"; }
+      cols: [
+        { l: "Contacto", c: "main", v: function (r) { return "<b>" + esc(r.nombre) + '</b><span class="sub">' + esc(r.area) + "</span>"; } },
+        { l: "WhatsApp", v: function (r) { return r.whatsapp ? esc(r.whatsapp) : '<span class="chip r">Falta número</span>'; } },
+        { l: "Lo ven", v: function (r) { return r.paises && r.paises.length ? r.paises.map(function (p) { return esc(lab(PAISES, p).split(" ")[0]); }).join(" ") : "Todos"; } }
+      ]
     },
     iglesias: {
       table: "iglesias", name: "Iglesias", one: "iglesia", order: [["orden", true]], textId: true,
@@ -137,43 +175,88 @@
         { k: "orden", l: "Orden", type: "number" }
       ],
       defaults: { exacta: true, horarios: [], orden: 20, foto: "../img/logo.png" },
-      card: function (r) {
-        return '<div class="b"><b>' + esc(r.nombre) + "</b><p>" + esc(r.pastor) + (r.pastor_tel ? " · " + esc(r.pastor_tel) : ' · <span style="color:var(--bad)">falta teléfono</span>') + "</p>" +
-          '<div class="row-btns"><button class="btn sm" data-a="verIglesia" data-v="' + esc(r.id) + '">Ver como</button></div></div>';
-      }
+      cols: [
+        { l: "Iglesia", c: "main", v: function (r) { return "<b>" + esc(r.nombre) + '</b><span class="sub">' + esc(r.depto) + "</span>"; } },
+        { l: "Pastor", v: function (r) { return esc(r.pastor); } },
+        { l: "Teléfono", v: function (r) { return r.pastor_tel ? esc(r.pastor_tel) : '<span class="chip r">Falta</span>'; } },
+        { l: "", c: "acts", v: function (r) { return '<button class="btn sm" data-a="verIglesia" data-v="' + esc(r.id) + '">' + I.eye + " Ver como</button>"; } }
+      ]
     },
     staff: {
       table: "staff", name: "Equipo", one: "persona", order: [["rol", true]], pk: "email",
-      lead: "Quién puede entrar al panel. Cada uno crea su contraseña la primera vez con «Crear mi acceso», usando el mismo correo.",
+      lead: "Quién puede entrar al panel. Cada uno crea su contraseña la primera vez con «Es mi primera vez», usando el mismo correo.",
       fields: [
         { k: "email", l: "Correo", req: true, help: "el que usa para entrar" }, { k: "nombre", l: "Nombre" },
         { k: "rol", l: "Rol", type: "select", opts: [["super", "Encargado (entra a todo)"], ["admin", "Administración de la app"], ["secretaria", "Secretaría"]] }
       ],
       defaults: { rol: "secretaria" },
-      card: function (r) { return '<div class="b"><b>' + esc(r.nombre || r.email) + "</b><p>" + esc(r.email) + '</p><div class="chips"><span class="chip o">' + esc({ super: "Encargado", admin: "Administración", secretaria: "Secretaría" }[r.rol]) + "</span></div></div>"; }
+      cols: [
+        { l: "Persona", c: "main", v: function (r) { return "<b>" + esc(r.nombre || r.email) + '</b><span class="sub">' + esc(r.email) + "</span>"; } },
+        { l: "Rol", v: function (r) { return '<span class="chip o">' + esc({ super: "Encargado", admin: "Administración", secretaria: "Secretaría" }[r.rol]) + "</span>"; } }
+      ]
     },
     notas: {
-      table: "notas", name: "Notas", one: "nota", order: [["resuelto", true], ["creado", false]],
-      lead: "Observaciones, recomendaciones y problemas. Son internas: no las ven los hermanos.",
+      table: "notas", name: "Notas y recomendaciones", one: "nota", order: [["resuelto", true], ["creado", false]],
+      lead: "Observaciones, recomendaciones y problemas de los cultos y del evento. Son internas: no las ven los hermanos.",
       fields: [{ k: "texto", l: "Nota", type: "textarea", req: true }, { k: "tipo", l: "Tipo", type: "select", opts: TIPOS_N, half: true }, { k: "resuelto", l: "Resuelto", type: "bool", half: true }],
       defaults: { tipo: "nota" },
-      card: function (r) { return '<div class="b ' + (r.resuelto ? "off" : "") + '"><b>' + esc(r.texto) + '</b><div class="chips"><span class="chip ' + (r.tipo === "problema" ? "r" : "o") + '">' + esc(lab(TIPOS_N, r.tipo)) + "</span>" + (r.resuelto ? '<span class="chip g">Resuelto</span>' : "") + '<span class="chip">' + esc(r.autor) + " · " + esc(new Date(r.creado).toLocaleString("es-UY", { weekday: "short", hour: "2-digit", minute: "2-digit" })) + "</span></div></div>"; }
+      cols: [
+        { l: "Nota", c: "main", v: function (r) { return '<b class="' + (r.resuelto ? "off" : "") + '">' + esc(r.texto) + '</b><span class="sub">' + esc(r.autor) + " · " + esc(new Date(r.creado).toLocaleString("es-UY", { weekday: "short", hour: "2-digit", minute: "2-digit" })) + "</span>"; } },
+        { l: "Tipo", v: function (r) { return '<span class="chip ' + (r.tipo === "problema" ? "r" : "o") + '">' + esc(lab(TIPOS_N, r.tipo)) + "</span>"; } },
+        { l: "Estado", v: function (r) { return r.resuelto ? '<span class="chip g">Resuelto</span>' : "Pendiente"; } }
+      ]
     }
   };
-  var TABS = {
-    admin: [["programa", "Programa"], ["avisos", "Avisos"], ["grupos", "Grupos"], ["alojamientos", "Hospedajes"], ["contactos", "Contactos"], ["iglesias", "Iglesias"], ["ajustes", "Ajustes"], ["staff", "Equipo"]],
-    secretaria: [["orden", "Orden de culto"], ["registro", "Asistencia y ofrenda"], ["perdidos", "Objetos perdidos"], ["notas", "Notas"]]
+
+  /* Cuadritos de la pantalla de inicio */
+  var TILES = {
+    secretaria: [
+      { v: "registro", i: "chart", t: "Datos del culto", d: "Asistencia, ofrenda, llenos del Espíritu Santo y promesas de bautismo" },
+      { v: "orden", i: "list", t: "Orden de culto", d: "El orden de cada culto, en tabla" },
+      { v: "pulpitoGo", i: "tablet", t: "Pantalla del púlpito", d: "Para la tablet: el orden en grande, con reloj" },
+      { v: "notas", i: "note", t: "Notas", d: "Observaciones, recomendaciones y problemas" },
+      { v: "perdidos", i: "search", t: "Objetos extraviados", d: "Publicá lo que se perdió o se encontró" },
+      { v: "avisosSec", i: "bell", t: "Avisos", d: "Publicar un aviso en las apps de todos" }
+    ],
+    admin: [
+      { v: "programa", i: "cal", t: "Cronograma", d: "Cultos, comidas y horarios" },
+      { v: "avisos", i: "bell", t: "Avisos", d: "Lo que aparece arriba en las apps" },
+      { v: "grupos", i: "users", t: "Grupos", d: "Delegaciones: datos, códigos y links" },
+      { v: "alojamientos", i: "bed", t: "Hospedajes", d: "Hotel, casas e iglesias" },
+      { v: "contactos", i: "phone", t: "Contactos", d: "El equipo que ven las delegaciones" },
+      { v: "iglesias", i: "church", t: "Iglesias", d: "Pastores y direcciones" },
+      { v: "ajustes", i: "gear", t: "Ajustes", d: "Números, lema y modo prueba" },
+      { v: "staff", i: "key", t: "Equipo", d: "Quién entra al panel", sup: true }
+    ]
   };
-  function myTabs() {
-    var t = [];
-    if (S.rol === "super") t = (PANEL === "secretaria" ? TABS.secretaria.concat(TABS.admin) : TABS.admin.concat(TABS.secretaria));
-    else if (S.rol === "admin") t = TABS.admin.filter(function (x) { return x[0] !== "staff"; });
-    else if (S.rol === "secretaria") t = TABS.secretaria;
-    return t;
+  function canSee(v) {
+    if (S.rol === "super") return true;
+    var inSec = TILES.secretaria.some(function (x) { return x.v === v; }) || v === "pulpito";
+    if (S.rol === "secretaria") return inSec;
+    if (S.rol === "admin") return !inSec && v !== "staff";
+    return false;
   }
   function lk(name) {
     var rows = S.lookups[name] || [];
     return [["", "—"]].concat(rows.map(function (r) { return [r.id, r.nombre]; }));
+  }
+  /* Ordena por día respetando las actividades sin hora (van antes de la siguiente) */
+  function ordenarDia(rows) {
+    var byDay = {};
+    rows.forEach(function (r) { (byDay[r.fecha] = byDay[r.fecha] || []).push(r); });
+    var out = [];
+    Object.keys(byDay).sort().forEach(function (d) {
+      var list = byDay[d], timed = list.filter(function (r) { return r.hora; }).sort(function (a, b) { return a.hora < b.hora ? -1 : a.hora > b.hora ? 1 : 0; });
+      var untimed = list.filter(function (r) { return !r.hora; });
+      // sin hora: antes del primer culto del día (o al principio)
+      untimed.forEach(function (u) {
+        var idx = timed.findIndex(function (t) { return t.tipo === "culto" && (t.lugar === u.lugar || !u.lugar); });
+        if (idx < 0) idx = 0;
+        timed.splice(idx, 0, u);
+      });
+      out = out.concat(timed);
+    });
+    return out;
   }
 
   /* ---------------- Datos ---------------- */
@@ -181,31 +264,34 @@
     var cfg = T[name]; if (!cfg) return Promise.resolve();
     var q = sb.from(cfg.table).select("*");
     (cfg.order || []).forEach(function (o) { q = q.order(o[0], { ascending: o[1] }); });
-    return q.then(function (r) { if (r.error) throw r.error; S.rows[name] = r.data; });
+    return q.then(function (r) { if (r.error) throw r.error; S.rows[name] = cfg.sort ? cfg.sort(r.data) : r.data; });
   }
   function loadLookups() {
     return Promise.all([
       sb.from("alojamientos").select("id,nombre").order("nombre"),
       sb.from("contactos").select("id,nombre").order("orden"),
-      sb.from("programa").select("id,fecha,hora,fin,titulo,tipo").eq("tipo", "culto").order("fecha").order("hora")
+      sb.from("programa").select("id,fecha,hora,fin,titulo,tipo,nota").eq("tipo", "culto").order("fecha").order("hora")
     ]).then(function (r) { S.lookups.alojamientos = r[0].data || []; S.lookups.contactos = r[1].data || []; S.lookups.cultos = r[2].data || []; });
   }
 
   /* ---------------- Pantallas ---------------- */
   function render() {
     var app = $("#app");
-    if (S.pulpito) { app.innerHTML = pulpitoHTML(); return; }
+    if (S.pulpito) { app.innerHTML = pulpitoHTML(); afterPulpito(); return; }
     if (!S.user) { app.innerHTML = loginHTML(); return; }
-    if (!S.rol) { app.innerHTML = topHTML([]) + '<main><div class="login"><h2>Sin acceso</h2><p>Tu correo (' + esc(S.user.email) + ') todavía no está en el equipo. Pedile a un encargado que te agregue en <b>Equipo</b> y volvé a entrar.</p><button class="btn" data-a="logout">Salir</button></div></main>'; return; }
-    var tabs = myTabs();
-    if (!tabs.some(function (t) { return t[0] === S.tab; })) S.tab = tabs[0][0];
-    app.innerHTML = topHTML(tabs) + "<main>" + bodyHTML() + "</main>";
+    if (!S.rol) { app.innerHTML = topHTML() + '<main><div class="login"><h2>Sin acceso</h2><p>Tu correo (' + esc(S.user.email) + ') todavía no está en el equipo. Pedile a un encargado que te agregue en <b>Equipo</b> y volvé a entrar.</p><button class="btn" data-a="logout">Salir</button></div></main>'; return; }
+    app.innerHTML = topHTML() + "<main>" + (S.view === "home" ? homeHTML() : bodyHTML()) + "</main>";
   }
-  function topHTML(tabs) {
-    var title = PANEL === "secretaria" ? "Secretaría" : "Administración";
-    return '<header class="top"><div class="top-row"><img src="../icons/icon-192.png" alt=""><h1>' + title + "<small>Convención Nacional 2026</small></h1>" +
-      (S.user ? '<div class="who">' + esc(S.user.email) + '<br><button data-a="logout">Salir</button></div>' : "") + "</div>" +
-      (tabs.length ? '<nav class="tabs">' + tabs.map(function (t) { return '<button class="' + (t[0] === S.tab ? "on" : "") + '" data-a="tab" data-v="' + t[0] + '">' + esc(t[1]) + "</button>"; }).join("") + "</nav>" : "") + "</header>";
+  function viewTitle() {
+    if (S.view === "home") return PANEL === "secretaria" ? "Secretaría" : "Administración";
+    var all = TILES.secretaria.concat(TILES.admin), t = all.filter(function (x) { return x.v === S.view; })[0];
+    return t ? t.t : "";
+  }
+  function topHTML() {
+    return '<header class="top"><div class="top-row">' +
+      (S.view !== "home" && S.user && S.rol ? '<button class="backb" data-a="home" aria-label="Volver al inicio">' + I.back + "</button>" : '<img src="../icons/icon-192.png" alt="">') +
+      "<h1>" + esc(viewTitle()) + "<small>Convención Nacional 2026</small></h1>" +
+      (S.user ? '<div class="who">' + esc(S.nombre || S.user.email) + '<br><button data-a="logout">Salir</button></div>' : "") + "</div></header>";
   }
   function loginHTML() {
     return '<main><div class="login"><img src="../icons/icon-192.png" alt="" style="width:56px;border-radius:12px;margin-bottom:14px"><h2>' + (S.signup ? "Crear mi acceso" : (PANEL === "secretaria" ? "Secretaría" : "Administración")) + "</h2>" +
@@ -216,34 +302,53 @@
       '<button class="btn orange" style="width:100%" type="submit">' + (S.signup ? "Crear acceso" : "Entrar") + "</button></form>" +
       '<p style="margin:14px 0 0;text-align:center"><button class="btn sm" data-a="toggleSignup">' + (S.signup ? "Ya tengo acceso" : "Es mi primera vez: crear mi acceso") + "</button></p></div></main>";
   }
+  function tile(x) { return '<button class="tile" data-a="go" data-v="' + x.v + '"><span class="ti">' + I[x.i] + "</span><b>" + esc(x.t) + "</b><span>" + esc(x.d) + "</span></button>"; }
+  function homeHTML() {
+    var nombre = (S.nombre || "").split(" ")[0];
+    var h = '<section class="hello"><p>Dios te bendiga' + (nombre ? ", " + esc(nombre) : "") + '</p><h2>¿Qué vas a hacer hoy?</h2></section>';
+    var sec = TILES.secretaria.filter(function (x) { return canSee(x.v === "pulpitoGo" ? "orden" : x.v === "avisosSec" ? "perdidos" : x.v); });
+    var adm = TILES.admin.filter(function (x) { return canSee(x.v) && (!x.sup || S.rol === "super"); });
+    var first = PANEL === "secretaria" ? [["Secretaría", sec], ["Administración", adm]] : [["Administración", adm], ["Secretaría", sec]];
+    first.forEach(function (g) { if (g[1].length) h += (S.rol === "super" ? '<h2 class="h">' + g[0] + "</h2>" : "") + '<div class="tiles">' + g[1].map(tile).join("") + "</div>"; });
+    if (S.rol === "super" || S.rol === "admin") h += '<h2 class="h">Ver las apps</h2><div class="tiles small"><a class="tile" href="' + ROOT + '" target="_blank" rel="noopener"><span class="ti">' + I.eye + '</span><b>App de delegaciones</b></a><a class="tile" href="' + ROOT + 'nacional/" target="_blank" rel="noopener"><span class="ti">' + I.eye + "</span><b>App de las iglesias</b></a></div>";
+    return h;
+  }
 
   function bodyHTML() {
-    var t = S.tab;
+    var t = S.view;
     if (t === "ajustes") return ajustesHTML();
     if (t === "orden") return ordenHTML();
     if (t === "registro") return registroHTML();
     if (t === "perdidos") return perdidosHTML();
+    if (t === "avisosSec") return avisosSecHTML();
     var cfg = T[t], rows = S.rows[t];
     if (!rows) return '<div class="empty">Cargando…</div>';
-    var h = '<p class="lead">' + esc(cfg.lead) + "</p>";
-    if (!rows.length) h += '<div class="empty">Todavía no hay nada acá.</div>';
+    var h = '<p class="lead">' + esc(cfg.lead) + '</p><div class="bar"><button class="btn orange" data-a="new">' + I.plus + " Agregar " + esc(cfg.one) + "</button></div>";
+    if (!rows.length) return h + '<div class="empty">Todavía no hay nada acá.</div>';
     if (cfg.group) {
       var groups = {}, orderG = [];
       rows.forEach(function (r) { var g = cfg.group(r); if (!groups[g]) { groups[g] = []; orderG.push(g); } groups[g].push(r); });
-      orderG.forEach(function (g) { h += '<h2 class="h">' + esc(cfg.groupLabel(g)) + '</h2><div class="list">' + groups[g].map(cardHTML).join("") + "</div>"; });
-    } else h += '<div class="list">' + rows.map(cardHTML).join("") + "</div>";
-    return h + '<button class="btn orange fab" data-a="new">+ Agregar ' + esc(cfg.one) + "</button>";
+      orderG.forEach(function (g) { h += '<h2 class="h">' + esc(cfg.groupLabel(g)) + "</h2>" + tableHTML(cfg, groups[g]); });
+    } else h += tableHTML(cfg, rows);
+    return h;
   }
-  function cardHTML(r) {
-    var cfg = T[S.tab], pk = cfg.pk || "id";
-    return '<div class="card" data-a="edit" data-v="' + esc(r[pk]) + '" role="button" tabindex="0">' + cfg.card(r) + "</div>";
+  /* Tabla: en computadora, filas con columnas; en el celular, cada fila es una tarjeta */
+  function tableHTML(cfg, rows) {
+    var pk = cfg.pk || "id", cols = cfg.cols;
+    var tpl = "48px " + cols.map(function (c) { return c.c === "main" ? "minmax(220px, 2.4fr)" : c.c === "time" ? "84px" : c.c === "acts" ? "auto" : "minmax(90px, 1fr)"; }).join(" ");
+    var h = '<div class="tbl" style="--cols:' + tpl + '"><div class="tr th"><span>#</span>' + cols.map(function (c) { return "<span>" + esc(c.l) + "</span>"; }).join("") + "</div>";
+    rows.forEach(function (r, i) {
+      h += '<div class="tr" data-a="edit" data-v="' + esc(r[pk]) + '" role="button" tabindex="0"><span class="num">' + (i + 1) + "</span>" +
+        cols.map(function (c) { return '<span class="td ' + (c.c || "") + '"' + (c.l && c.c !== "main" && c.c !== "time" ? ' data-l="' + esc(c.l) + '"' : "") + ">" + c.v(r) + "</span>"; }).join("") + "</div>";
+    });
+    return h + "</div>";
   }
 
   /* ---------------- Formulario ---------------- */
   function fieldHTML(f, v) {
     var id = "f_" + f.k, help = f.help ? " <em>· " + esc(f.help) + "</em>" : "", inp;
     if (f.type === "bool") return '<label class="check"><input type="checkbox" name="' + f.k + '"' + (v ? " checked" : "") + "> " + esc(f.l) + "</label>";
-    if (f.type === "textarea") inp = '<textarea name="' + f.k + '" id="' + id + '">' + esc(v) + "</textarea>";
+    if (f.type === "textarea") inp = '<textarea name="' + f.k + '" id="' + id + '"' + (f.req ? " required" : "") + ">" + esc(v) + "</textarea>";
     else if (f.type === "list") inp = '<textarea name="' + f.k + '" id="' + id + '">' + esc((v || []).join("\n")) + "</textarea>";
     else if (f.type === "select") { var o = typeof f.opts === "function" ? f.opts() : f.opts; inp = '<select name="' + f.k + '" id="' + id + '">' + o.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (String(v == null ? "" : v) === x[0] ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join("") + "</select>"; }
     else if (f.type === "multi") return '<div class="f"><span>' + esc(f.l) + help + '</span><div class="checks">' + f.opts.map(function (x) { return '<label class="check"><input type="checkbox" name="' + f.k + '" value="' + x[0] + '"' + ((v || []).indexOf(x[0]) >= 0 ? " checked" : "") + "> " + esc(x[1]) + "</label>"; }).join("") + "</div></div>";
@@ -255,20 +360,21 @@
     }
     return '<label class="f" for="' + id + '"><span>' + esc(f.l) + help + "</span>" + inp + "</label>";
   }
+  function sheet(html) { closeForm(); var w = document.createElement("div"); w.id = "sheet"; w.innerHTML = '<div class="sheet-bg" data-a="closeBg"><div class="sheet" role="dialog" aria-modal="true">' + html + "</div></div>"; document.body.appendChild(w); return w; }
   function openForm(name, row) {
     var cfg = T[name], isNew = !row, r = row || JSON.parse(JSON.stringify(cfg.defaults || {}));
-    var h = '<div class="sheet-bg" data-a="closeBg"><div class="sheet" role="dialog" aria-modal="true"><h2>' + (isNew ? "Nuevo: " + esc(cfg.one) : esc(cfg.one)) + '</h2><form id="editForm">';
+    var h = "<h2>" + (isNew ? "Nuevo: " + esc(cfg.one) : esc(cfg.one)) + '</h2><form id="editForm">';
     var fs = cfg.fields;
     for (var i = 0; i < fs.length; i++) {
       if (fs[i].half && fs[i + 1] && fs[i + 1].half) { h += '<div class="two">' + fieldHTML(fs[i], r[fs[i].k]) + fieldHTML(fs[i + 1], r[fs[i + 1].k]) + "</div>"; i++; }
       else h += fieldHTML(fs[i], r[fs[i].k]);
     }
-    h += '<div class="acts">' + (isNew ? "<span></span>" : '<button type="button" class="btn bad" data-a="del">Borrar</button>') + '<div style="display:flex;gap:8px"><button type="button" class="btn" data-a="close">Cancelar</button><button type="submit" class="btn orange">Guardar</button></div></div></form></div></div>';
-    var wrap = document.createElement("div"); wrap.id = "sheet"; wrap.innerHTML = h; document.body.appendChild(wrap);
+    h += '<div class="acts">' + (isNew ? "<span></span>" : '<button type="button" class="btn bad" data-a="del">Borrar</button>') + '<div style="display:flex;gap:8px"><button type="button" class="btn" data-a="close">Cancelar</button><button type="submit" class="btn orange">Guardar</button></div></div></form>';
+    var w = sheet(h);
     S.editing = { name: name, row: row };
-    var first = wrap.querySelector("input:not([type=checkbox]),textarea"); if (first && isNew) setTimeout(function () { first.focus(); }, 60);
+    var first = w.querySelector("input:not([type=checkbox]),textarea"); if (first && isNew) setTimeout(function () { first.focus(); }, 60);
   }
-  function closeForm() { var s = $("#sheet"); if (s) s.remove(); S.editing = null; }
+  function closeForm() { var s = $("#sheet"); if (s) s.remove(); }
   function readForm(form, cfg) {
     var out = {};
     cfg.fields.forEach(function (f) {
@@ -280,21 +386,21 @@
         if (f.type === "number") out[f.k] = v === "" ? null : parseFloat(v.replace(",", "."));
         else if (f.type === "date") out[f.k] = v || null;
         else if (f.type === "datetime") out[f.k] = v ? new Date(v).toISOString() : null;
-        else if (f.type === "select" && (f.k === "alojamiento") && !v) out[f.k] = null;
+        else if (f.type === "select" && f.k === "alojamiento" && !v) out[f.k] = null;
         else out[f.k] = v;
       }
     });
     return out;
   }
-  function save(form) {
+  function save(form, confirmed) {
     var ed = S.editing, cfg = T[ed.name], pk = cfg.pk || "id", data = readForm(form, cfg), old = ed.row;
+    if (!old && cfg.confirmNew && data.activo && !confirmed) { confirmarAviso(data.texto, data.app, function () { save(form, true); }); return; }
     var q;
     if (old) q = sb.from(cfg.table).update(data).eq(pk, old[pk]).select();
     else {
       if (cfg.textId && !data.id) data.id = slug(data.nombre);
       if (ed.name === "notas" || ed.name === "avisos") data.autor = S.user.email;
-      if (ed.name === "iglesias" && !data.saludo) data.saludo = "Hermanos de " + data.nombre;
-      if (ed.name === "iglesias") data.foto = cfg.defaults.foto;
+      if (ed.name === "iglesias") { data.saludo = data.saludo || "Hermanos de " + data.nombre; data.foto = cfg.defaults.foto; }
       q = sb.from(cfg.table).insert(data).select();
     }
     return q.then(function (r) {
@@ -307,148 +413,192 @@
       });
     });
   }
+  /* Confirmación antes de publicar algo en las apps de todos */
+  function confirmarAviso(texto, app, ok) {
+    var quien = app === "delegaciones" ? "la app de las delegaciones" : app === "nacional" ? "la app de las iglesias de Uruguay" : "la app de todas las iglesias y de las delegaciones";
+    var w = document.createElement("div"); w.id = "confirm";
+    w.innerHTML = '<div class="sheet-bg"><div class="sheet confirm"><span class="ti big">' + I.bell + "</span><h2>¿Publicar en " + esc(quien) + "?</h2><blockquote>" + esc(texto) + '</blockquote><p class="lead">Les va a aparecer a todos arriba en Inicio y como notificación.</p><div class="acts"><button class="btn" data-a="noPub">Cancelar</button><button class="btn orange" data-a="siPub">Sí, publicar</button></div></div></div>';
+    document.body.appendChild(w); S.onConfirm = ok;
+  }
   function proponerAviso(old, r) {
     var cuando = (old.fecha !== r.fecha ? dia(r.fecha) + " a las " : "a las ") + r.hora;
     var txt = "⏰ Cambio de horario: " + r.titulo + " ahora empieza " + cuando + (r.fin ? " (termina tipo " + r.fin + ")" : "") + ".";
-    var wrap = document.createElement("div"); wrap.id = "sheet";
-    wrap.innerHTML = '<div class="sheet-bg"><div class="sheet"><h2>¿Avisamos a todos?</h2><p class="lead">Cambiaste el horario. Este aviso les llega a ' + esc(lab(APPS, r.app).toLowerCase()) + ' y queda arriba en Inicio hasta que termine ese día.</p>' +
-      '<label class="f"><span>Texto del aviso</span><textarea id="avisoTxt">' + esc(txt) + '</textarea></label><div class="acts"><button class="btn" data-a="close">No avisar</button><button class="btn orange" data-a="sendAviso" data-v="' + esc(r.app) + '|' + esc(r.fecha) + '">Enviar aviso</button></div></div></div>';
-    document.body.appendChild(wrap);
+    sheet("<h2>¿Avisamos a todos?</h2><p class=\"lead\">Cambiaste el horario. Este aviso les llega a " + esc(lab(APPS, r.app).toLowerCase()) + ' y queda arriba en Inicio hasta que termine ese día.</p><label class="f"><span>Texto del aviso</span><textarea id="avisoTxt">' + esc(txt) + '</textarea></label><div class="acts"><button class="btn" data-a="close">No avisar</button><button class="btn orange" data-a="sendAviso" data-v="' + esc(r.app) + "|" + esc(r.fecha) + '">Enviar aviso</button></div>');
   }
 
   /* ---------------- Ajustes ---------------- */
   function ajustesHTML() {
     var rows = S.rows.ajustes;
     if (!rows) return '<div class="empty">Cargando…</div>';
-    return '<p class="lead">Datos generales de las dos apps. <b>modo_prueba</b>: con «si», los botones de WhatsApp y llamar no abren números reales; poné «no» cuando todo esté listo.</p><form id="ajForm"><div class="list">' +
-      rows.map(function (r) { return '<label class="f card" style="display:block"><span>' + esc(r.clave.replace(/_/g, " ")) + (r.ayuda ? " <em>· " + esc(r.ayuda) + "</em>" : "") + '</span><input name="' + esc(r.clave) + '" value="' + esc(r.valor) + '"></label>'; }).join("") +
-      '</div><button class="btn orange fab" type="submit">Guardar ajustes</button></form>';
+    return '<p class="lead">Datos generales de las dos apps. <b>modo prueba</b>: con «si», los botones de WhatsApp y llamar no abren números reales; poné «no» cuando todo esté listo.</p><form id="ajForm"><div class="tbl plain">' +
+      rows.map(function (r) { return '<label class="tr f"><span><b>' + esc(r.clave.replace(/_/g, " ")) + "</b>" + (r.ayuda ? '<small style="display:block;color:var(--muted)">' + esc(r.ayuda) + "</small>" : "") + '</span><input name="' + esc(r.clave) + '" value="' + esc(r.valor) + '"></label>'; }).join("") +
+      '</div><div class="bar" style="margin-top:14px"><button class="btn orange" type="submit">Guardar ajustes</button></div></form>';
   }
 
-  /* ---------------- Secretaría: orden de culto ---------------- */
-  function cultoSel() {
+  /* ---------------- Secretaría: culto elegido ---------------- */
+  function pickDefaultCulto() {
     var cs = S.lookups.cultos || [];
-    if (!S.culto && cs.length) {
-      var now = new Date(), pick = cs[0];
-      cs.forEach(function (c) { if (new Date(c.fecha + "T" + (c.hora || "00:00")) - 30 * 6e4 <= now) pick = c; });
-      S.culto = pick.id;
-    }
-    return '<nav class="chips" style="margin-bottom:14px">' + cs.map(function (c) { return '<button class="chip ' + (c.id === S.culto ? "o" : "") + '" style="padding:8px 12px;font-size:13.5px" data-a="pickCulto" data-v="' + c.id + '">' + esc(c.titulo.split(":")[0]) + " · " + esc(new Date(c.fecha + "T12:00").toLocaleDateString("es-UY", { weekday: "short" })) + " " + esc(c.hora) + "</button>"; }).join("") + "</nav>";
+    if (S.culto || !cs.length) return;
+    var now = new Date(), pick = cs[0];
+    cs.forEach(function (c) { if (new Date(c.fecha + "T" + (c.hora || "00:00")) - 45 * 6e4 <= now) pick = c; });
+    S.culto = pick.id;
   }
+  function cultoSel() {
+    pickDefaultCulto();
+    return '<nav class="seg">' + (S.lookups.cultos || []).map(function (c) { return '<button class="' + (c.id === S.culto ? "on" : "") + '" data-a="pickCulto" data-v="' + c.id + '"><b>' + esc(cultoCorto(c)) + "</b><small>" + esc(diaCorto(c.fecha)) + " · " + esc(c.hora) + "</small></button>"; }).join("") + "</nav>";
+  }
+  function elCulto() { return (S.lookups.cultos || []).filter(function (x) { return x.id === S.culto; })[0]; }
+
+  /* ---------------- Orden de culto (tabla como la escaleta) ---------------- */
   function ordenHTML() {
-    var h = '<p class="lead">El orden de cada culto, para la tablet del púlpito. Agregá momentos, movelos con las flechas y marcá los que ya pasaron.</p>' + cultoSel();
-    var c = (S.lookups.cultos || []).filter(function (x) { return x.id === S.culto; })[0];
-    if (!c) return h + '<div class="empty">No hay cultos cargados en el Programa.</div>';
-    var items = S.rows.orden || [];
-    h += '<h2 class="h">' + esc(c.titulo) + '</h2><div class="row-btns" style="margin:0 0 14px"><button class="btn dark" data-a="pulpito">Abrir en modo púlpito</button></div><div class="oc">';
-    if (!items.length) h += '<div class="empty">Todavía no hay momentos. Tocá «+ Agregar momento».</div>';
+    var h = '<p class="lead">El orden de cada culto, como la escaleta. Tocá una fila para editarla, movela con las flechas y marcá ✓ lo que ya pasó.</p>' + cultoSel();
+    var c = elCulto();
+    if (!c) return h + '<div class="empty">No hay cultos cargados en el Cronograma.</div>';
+    var items = S.rows.orden;
+    h += '<div class="bar"><h2 class="h" style="margin:0;flex:1">' + esc(c.titulo) + '</h2><button class="btn dark" data-a="pulpito">' + I.tablet + ' Pantalla del púlpito</button><button class="btn orange" data-a="newOC">' + I.plus + " Agregar momento</button></div>";
+    if (!items) return h + '<div class="empty">Cargando…</div>';
+    if (!items.length) return h + '<div class="empty">Todavía no hay momentos. Tocá «Agregar momento».</div>';
+    h += '<div class="tbl oc" style="--cols:48px 70px minmax(200px,2fr) minmax(140px,1.2fr) minmax(120px,1.2fr) auto"><div class="tr th"><span>#</span><span>Hora</span><span>Actividad</span><span>Responsable</span><span>Observaciones</span><span></span></div>';
     items.forEach(function (it, i) {
-      h += '<div class="oc-item ' + (it.hecho ? "done" : "") + '"><span class="n">' + (i + 1) + '</span><div class="b" data-a="editOC" data-v="' + it.id + '" role="button"><b>' + esc(it.titulo) + "</b>" + (it.responsable || it.detalle ? "<p>" + esc([it.responsable, it.detalle].filter(Boolean).join(" · ")) + "</p>" : "") + "</div>" +
-        '<button class="btn sm" data-a="doneOC" data-v="' + it.id + '">' + (it.hecho ? "↺" : "✓") + '</button><div class="mv"><button data-a="upOC" data-v="' + it.id + '" aria-label="Subir">▲</button><button data-a="downOC" data-v="' + it.id + '" aria-label="Bajar">▼</button></div></div>';
+      h += '<div class="tr ' + (it.hecho ? "done" : "") + '" data-a="editOC" data-v="' + it.id + '" role="button" tabindex="0"><span class="num">' + (i + 1) + '</span><span class="td time">' + esc(it.hora || "") + '</span><span class="td main"><b>' + esc(it.titulo) + '</b></span><span class="td" data-l="Responsable">' + esc(it.responsable || "") + '</span><span class="td" data-l="Obs.">' + esc(it.detalle || "") + "</span>" +
+        '<span class="td acts"><button class="btn sm ' + (it.hecho ? "" : "ok") + '" data-a="doneOC" data-v="' + it.id + '" aria-label="Marcar hecho">' + (it.hecho ? "↺" : "✓") + '</button><button class="btn sm" data-a="upOC" data-v="' + it.id + '" aria-label="Subir">▲</button><button class="btn sm" data-a="downOC" data-v="' + it.id + '" aria-label="Bajar">▼</button></span></div>';
     });
-    return h + '</div><button class="btn orange fab" data-a="newOC">+ Agregar momento</button>';
+    return h + "</div>";
   }
   function loadOrden() {
     if (!S.culto) return Promise.resolve();
-    return sb.from("orden_culto").select("*").eq("culto", S.culto).order("orden").then(function (r) { S.rows.orden = r.data || []; });
+    return Promise.all([
+      sb.from("orden_culto").select("*").eq("culto", S.culto).order("orden"),
+      sb.from("registro_culto").select("culto,iniciado").eq("culto", S.culto).maybeSingle()
+    ]).then(function (r) { S.rows.orden = r[0].data || []; S.iniciado = r[1].data && r[1].data.iniciado ? new Date(r[1].data.iniciado) : null; });
   }
   function openOC(item) {
-    var r = item || { titulo: "", responsable: "", detalle: "" };
-    var wrap = document.createElement("div"); wrap.id = "sheet";
-    wrap.innerHTML = '<div class="sheet-bg" data-a="closeBg"><div class="sheet"><h2>' + (item ? "Momento" : "Nuevo momento") + '</h2><form id="ocForm">' +
-      '<label class="f"><span>Qué es</span><input name="titulo" list="momentos" value="' + esc(r.titulo) + '" required placeholder="ej: Alabanza especial"><datalist id="momentos">' + MOMENTOS.map(function (m) { return '<option value="' + esc(m) + '">'; }).join("") + "</datalist></label>" +
-      '<label class="f"><span>Quién <em>· quién canta, quién dirige o predica</em></span><input name="responsable" value="' + esc(r.responsable) + '"></label>' +
-      '<label class="f"><span>Detalle <em>· coros, canción, observación</em></span><textarea name="detalle">' + esc(r.detalle) + "</textarea></label>" +
-      '<div class="acts">' + (item ? '<button type="button" class="btn bad" data-a="delOC" data-v="' + item.id + '">Borrar</button>' : "<span></span>") + '<div style="display:flex;gap:8px"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn orange" type="submit">Guardar</button></div></div></form></div></div>';
-    document.body.appendChild(wrap); S.editingOC = item || null;
-    if (!item) setTimeout(function () { wrap.querySelector("input").focus(); }, 60);
+    var r = item || { titulo: "", responsable: "", detalle: "", hora: "" };
+    sheet("<h2>" + (item ? "Momento" : "Nuevo momento") + '</h2><form id="ocForm">' +
+      '<label class="f"><span>Actividad</span><input name="titulo" list="momentos" value="' + esc(r.titulo) + '" required placeholder="ej: Alabanza especial"><datalist id="momentos">' + MOMENTOS.map(function (m) { return '<option value="' + esc(m) + '">'; }).join("") + "</datalist></label>" +
+      '<div class="two"><label class="f"><span>Responsable <em>· quién canta o dirige</em></span><input name="responsable" value="' + esc(r.responsable) + '"></label><label class="f"><span>Hora <em>· opcional</em></span><input type="time" name="hora" value="' + esc(r.hora) + '"></label></div>' +
+      '<label class="f"><span>Observaciones <em>· coros, canción, detalle</em></span><textarea name="detalle">' + esc(r.detalle) + "</textarea></label>" +
+      '<div class="acts">' + (item ? '<button type="button" class="btn bad" data-a="delOC" data-v="' + item.id + '">Borrar</button>' : "<span></span>") + '<div style="display:flex;gap:8px"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn orange" type="submit">Guardar</button></div></div></form>');
+    S.editingOC = item || null;
+    if (!item) setTimeout(function () { var x = $("#sheet input"); if (x) x.focus(); }, 60);
   }
   function moveOC(id, dir) {
     var items = S.rows.orden || [], i = items.findIndex(function (x) { return x.id === id; }), j = i + dir;
     if (i < 0 || j < 0 || j >= items.length) return;
-    var a = items[i], b = items[j];
-    items[i] = b; items[j] = a; render();
+    var a = items[i]; items[i] = items[j]; items[j] = a; render();
     Promise.all(items.map(function (x, k) { return x.orden !== k ? sb.from("orden_culto").update({ orden: k }).eq("id", x.id) : null; })).then(function () { items.forEach(function (x, k) { x.orden = k; }); });
   }
 
-  /* Modo púlpito: pantalla grande, siempre prendida, se actualiza sola */
-  var channel = null, wake = null, clockT = null;
+  /* ---------------- Pantalla del púlpito ---------------- */
+  var channel = null, wake = null, tick = null;
+  function dur(ms) { var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s = s % 60; return (h ? h + ":" : "") + String(m).padStart(h ? 2 : 1, "0") + ":" + String(s).padStart(2, "0"); }
   function pulpitoHTML() {
-    var c = (S.lookups.cultos || []).filter(function (x) { return x.id === S.culto; })[0] || {};
+    var c = elCulto() || {}, now = new Date(), tema = (c.titulo || "").split(":").slice(1).join(":").trim();
+    var bg = '<div class="pp-bg" style="background-image:url(\'../img/culto2.jpg\')"></div>';
+    if (!S.iniciado) {
+      return '<div class="pulpito start">' + bg + '<button class="x" data-a="closePulpito">Salir</button><div class="pp-welcome"><img src="../img/logo.png" alt="" class="pp-logo"><p class="pp-kicker">Convención Nacional Uruguay 2026 · «Transformados a su imagen»</p>' +
+        '<h1>Dios te bendiga</h1><p class="pp-sub">' + esc(cultoCorto(c)) + (tema ? " · " + esc(tema) : "") + "</p>" +
+        '<button class="pp-go" data-a="iniciar">Iniciemos el culto</button><p class="pp-clock-s" id="ppClock">' + hhmm(now) + "</p>" +
+        '<nav class="pp-cultos">' + (S.lookups.cultos || []).map(function (x) { return '<button class="' + (x.id === S.culto ? "on" : "") + '" data-a="pickCultoP" data-v="' + x.id + '">' + esc(cultoCorto(x)) + "</button>"; }).join("") + "</nav></div></div>";
+    }
     var items = S.rows.orden || [], cur = items.findIndex(function (x) { return !x.hecho; });
-    var now = new Date();
-    return '<div class="pulpito"><header><div><h2>' + esc(c.titulo || "Culto") + '</h2></div><div style="display:flex;gap:14px;align-items:center"><span class="clock" id="clock">' + now.toLocaleTimeString("es-UY", { hour: "2-digit", minute: "2-digit", hour12: false }) + '</span><button class="x" data-a="closePulpito">Salir</button></div></header><ol>' +
-      (items.length ? items.map(function (it, i) { return '<li class="' + (it.hecho ? "done" : i === cur ? "now" : "") + '" data-a="doneOC" data-v="' + it.id + '"><span class="k">' + (i + 1) + "</span><div>" + esc(it.titulo) + (it.responsable || it.detalle ? "<small>" + esc([it.responsable, it.detalle].filter(Boolean).join(" · ")) + "</small>" : "") + "</div></li>"; }).join("") : '<li>Todavía no hay orden cargado para este culto.</li>') +
-      '</ol><p style="opacity:.45;font-size:14px;margin-top:16px">Tocá un momento para marcarlo como hecho. Se actualiza solo si alguien cambia el orden.</p></div>';
+    return '<div class="pulpito run">' + bg + '<aside class="pp-side"><img src="../img/logo.png" alt="" class="pp-logo sm"><p class="pp-kicker">' + esc(cultoCorto(c)) + "</p><h2>" + esc(tema || c.titulo || "") + "</h2>" +
+      '<div class="pp-clock" id="ppClock">' + hhmm(now) + '</div><div class="pp-timer"><small>Desde el inicio</small><span id="ppTimer">' + dur(now - S.iniciado) + "</span></div>" +
+      '<div class="pp-btns"><button data-a="closePulpito">Salir</button><button data-a="reiniciar">Reiniciar cronómetro</button></div></aside>' +
+      '<ol class="pp-list">' + (items.length ? items.map(function (it, i) {
+        return '<li class="' + (it.hecho ? "done" : i === cur ? "now" : "") + '" data-a="doneOC" data-v="' + it.id + '"><span class="k">' + (i + 1) + "</span><div><b>" + esc(it.titulo) + "</b>" + (it.responsable || it.detalle ? "<small>" + esc([it.responsable, it.detalle].filter(Boolean).join(" · ")) + "</small>" : "") + "</div>" + (it.hora ? '<span class="h">' + esc(it.hora) + "</span>" : "") + "</li>";
+      }).join("") : "<li><div><b>Todavía no hay orden cargado para este culto.</b></div></li>") + "</ol></div>";
   }
+  function afterPulpito() { var n = $(".pp-list li.now"); if (n) n.scrollIntoView({ block: "center", behavior: "smooth" }); }
   function openPulpito() {
     S.pulpito = true; render();
     try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {}
     if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { wake = w; }).catch(function () {});
-    clockT = setInterval(function () { var el = $("#clock"); if (el) el.textContent = new Date().toLocaleTimeString("es-UY", { hour: "2-digit", minute: "2-digit", hour12: false }); }, 15000);
+    clearInterval(tick);
+    tick = setInterval(function () {
+      var now = new Date(), c = $("#ppClock"), t = $("#ppTimer");
+      if (c) c.textContent = hhmm(now);
+      if (t && S.iniciado) t.textContent = dur(now - S.iniciado);
+    }, 1000);
   }
   function closePulpito() {
-    S.pulpito = false; clearInterval(clockT);
+    S.pulpito = false; clearInterval(tick);
     if (wake) { try { wake.release(); } catch (e) {} wake = null; }
     if (document.fullscreenElement) try { document.exitFullscreen(); } catch (e) {}
     render();
   }
+  function setInicio(d) {
+    S.iniciado = d; render();
+    sb.from("registro_culto").upsert({ culto: S.culto, iniciado: d ? d.toISOString() : null }, { onConflict: "culto" }).then(function (r) { if (r.error) toast("No se guardó la hora de inicio: " + r.error.message); });
+  }
   function subscribeOrden() {
     if (channel) sb.removeChannel(channel);
-    channel = sb.channel("orden").on("postgres_changes", { event: "*", schema: "public", table: "orden_culto" }, function () {
-      loadOrden().then(function () { if (S.tab === "orden" || S.pulpito) render(); });
-    }).subscribe();
+    channel = sb.channel("orden")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orden_culto" }, function () { loadOrden().then(function () { if (S.view === "orden" || S.pulpito) render(); }); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "registro_culto" }, function () { loadOrden().then(function () { if (S.pulpito) render(); }); })
+      .subscribe();
   }
   document.addEventListener("visibilitychange", function () { if (S.pulpito && document.visibilityState === "visible" && navigator.wakeLock && !wake) navigator.wakeLock.request("screen").then(function (w) { wake = w; }).catch(function () {}); });
 
-  /* ---------------- Secretaría: asistencia y ofrenda ---------------- */
+  /* ---------------- Datos del culto ---------------- */
   function registroHTML() {
-    var cs = S.lookups.cultos || [], regs = {};
+    var regs = {};
     (S.rows.registro || []).forEach(function (r) { regs[r.culto] = r; });
-    var tot = { a: 0, o: 0, l: 0, b: 0 };
-    Object.keys(regs).forEach(function (k) { var r = regs[k]; tot.a += r.asistencia || 0; tot.o += Number(r.ofrenda) || 0; tot.l += r.llenos || 0; tot.b += r.bautismos || 0; });
-    var h = '<p class="lead">Por cada culto: cuántos vinieron, la ofrenda y los llenos del Espíritu Santo. Solo lo ve secretaría.</p><div class="stat"><div><b>' + tot.a + "</b><span>Asistencia total</span></div><div><b>$ " + tot.o.toLocaleString("es-UY") + "</b><span>Ofrendas</span></div><div><b>" + tot.l + "</b><span>Llenos del Espíritu Santo</span></div><div><b>" + tot.b + "</b><span>Bautismos</span></div></div>";
-    h += '<div class="list" style="margin-top:16px">' + cs.map(function (c) {
-      var r = regs[c.id] || {};
-      return '<form class="card" style="display:block" data-culto="' + c.id + '"><b>' + esc(c.titulo) + "</b><p>" + esc(dia(c.fecha)) + " · " + esc(c.hora) + '</p><div class="two" style="margin-top:10px">' +
-        '<label class="f"><span>Asistencia</span><input type="number" inputmode="numeric" name="asistencia" value="' + esc(r.asistencia == null ? "" : r.asistencia) + '"></label>' +
-        '<label class="f"><span>Ofrenda ($)</span><input type="number" inputmode="decimal" step="any" name="ofrenda" value="' + esc(r.ofrenda == null ? "" : r.ofrenda) + '"></label>' +
-        '<label class="f"><span>Llenos del Espíritu Santo</span><input type="number" inputmode="numeric" name="llenos" value="' + esc(r.llenos == null ? "" : r.llenos) + '"></label>' +
-        '<label class="f"><span>Bautismos</span><input type="number" inputmode="numeric" name="bautismos" value="' + esc(r.bautismos == null ? "" : r.bautismos) + '"></label></div>' +
-        '<label class="f"><span>Notas</span><textarea name="notas" style="min-height:60px">' + esc(r.notas || "") + '</textarea></label><button class="btn orange sm" type="submit">Guardar</button></form>';
+    var tot = { a: 0, o: 0, l: 0, p: 0 };
+    Object.keys(regs).forEach(function (k) { var r = regs[k]; tot.a += r.asistencia || 0; tot.o += Number(r.ofrenda) || 0; tot.l += r.llenos || 0; tot.p += r.promesas || 0; });
+    var h = '<p class="lead">Elegí el culto y cargá sus datos. Solo lo ve secretaría.</p><div class="stat"><div><b>' + tot.a + "</b><span>Asistencia total</span></div><div><b>$ " + tot.o.toLocaleString("es-UY") + "</b><span>Ofrendas</span></div><div><b>" + tot.l + "</b><span>Llenos del Espíritu Santo</span></div><div><b>" + tot.p + "</b><span>Promesas de bautismo</span></div></div>";
+    h += '<div style="margin-top:18px">' + cultoSel() + "</div>";
+    var c = elCulto(); if (!c) return h;
+    var r = regs[c.id] || {};
+    function num(k, l, dec) { return '<label class="f big"><span>' + l + '</span><input type="number" inputmode="' + (dec ? "decimal" : "numeric") + '" step="any" name="' + k + '" value="' + esc(r[k] == null ? "" : r[k]) + '" placeholder="0"></label>'; }
+    h += '<form class="panelbox" data-culto="' + c.id + '"><h2 class="h" style="margin-top:0">' + esc(c.titulo) + '</h2><div class="two">' + num("asistencia", "Asistencia") + num("ofrenda", "Ofrenda ($)", true) + num("llenos", "Llenos del Espíritu Santo") + num("promesas", "Promesas de bautismo") + "</div>" +
+      '<label class="f"><span>Notas del culto</span><textarea name="notas">' + esc(r.notas || "") + '</textarea></label><button class="btn orange" type="submit" style="width:100%">Guardar datos del culto</button></form>';
+    h += '<h2 class="h">Resumen por culto</h2><div class="tbl" style="--cols:minmax(160px,2fr) repeat(4, minmax(80px,1fr))"><div class="tr th"><span>Culto</span><span>Asistencia</span><span>Ofrenda</span><span>Llenos</span><span>Promesas</span></div>' +
+      (S.lookups.cultos || []).map(function (x) { var y = regs[x.id] || {}; function v(k) { return y[k] == null ? "—" : k === "ofrenda" ? "$ " + Number(y[k]).toLocaleString("es-UY") : y[k]; } return '<div class="tr nohover"><span class="td main"><b>' + esc(cultoCorto(x)) + '</b></span><span class="td" data-l="Asistencia">' + v("asistencia") + '</span><span class="td" data-l="Ofrenda">' + v("ofrenda") + '</span><span class="td" data-l="Llenos">' + v("llenos") + '</span><span class="td" data-l="Promesas">' + v("promesas") + "</span></div>"; }).join("") + "</div>";
+    return h;
+  }
+
+  /* ---------------- Objetos extraviados ---------------- */
+  function perdidosHTML() {
+    var rows = S.rows.perdidos || [];
+    var h = '<p class="lead">Lo que se pierde o se encuentra. Al publicarlo aparece en las apps de todos. Cuando se resuelva, tocá «Ya está».</p><div class="bar"><button class="btn orange" data-a="newPerdido">' + I.plus + " Publicar objeto</button></div>";
+    if (!rows.length) return h + '<div class="empty">No hay objetos publicados.</div>';
+    return h + '<div class="tbl" style="--cols:minmax(220px,3fr) minmax(110px,1fr) auto">' + rows.map(function (r) {
+      return '<div class="tr nohover"><span class="td main"><b class="' + (r.activo ? "" : "off") + '">' + esc(r.texto) + '</b></span><span class="td"><span class="chip ' + (r.tipo === "perdido" ? "r" : "g") + '">' + esc(lab(TIPOS_A, r.tipo)) + '</span></span><span class="td acts">' + (r.activo ? '<button class="btn sm" data-a="perdidoOk" data-v="' + r.id + '">Ya está</button>' : '<span class="chip">Resuelto</span>') + "</span></div>";
+    }).join("") + "</div>";
+  }
+  function openPerdido() {
+    sheet('<h2>Objeto extraviado</h2><form id="perdForm"><label class="f"><span>¿Qué pasó?</span><select name="tipo"><option value="encontrado">Encontramos algo</option><option value="perdido">Alguien perdió algo</option></select></label>' +
+      '<label class="f"><span>Descripción <em>· qué es, dónde y a quién avisar</em></span><textarea name="texto" required placeholder="ej: Se encontró una campera azul en la fila 5 del teatro. Retirarla en la mesa de recepción."></textarea></label>' +
+      '<div class="acts"><span></span><div style="display:flex;gap:8px"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn orange" type="submit">Publicar</button></div></div></form>');
+    setTimeout(function () { var x = $("#sheet textarea"); if (x) x.focus(); }, 60);
+  }
+
+  /* ---------------- Avisos (secretaría): simple y con confirmación ---------------- */
+  function avisosSecHTML() {
+    var rows = (S.rows.avisos || []).filter(function (r) { return r.tipo !== "perdido" && r.tipo !== "encontrado"; });
+    var h = '<p class="lead">Un aviso para todos, por ejemplo: «Hay un auto gris mal estacionado en la puerta del teatro». Aparece arriba en las apps y llega como notificación.</p>' +
+      '<form id="avisoSecForm" class="panelbox"><label class="f"><span>Aviso</span><textarea name="texto" required placeholder="Escribí el aviso…"></textarea></label><div class="two"><label class="f"><span>Para</span><select name="app">' + APPS.map(function (a) { return '<option value="' + a[0] + '">' + esc(a[1]) + "</option>"; }).join("") + '</select></label><label class="f"><span>Tipo</span><select name="tipo"><option value="aviso">Aviso</option><option value="urgente">Importante</option></select></label></div><button class="btn orange" type="submit" style="width:100%">Publicar aviso</button></form>';
+    if (rows.length) h += '<h2 class="h">Publicados</h2><div class="tbl" style="--cols:minmax(220px,3fr) minmax(110px,1fr) auto">' + rows.map(function (r) {
+      return '<div class="tr nohover"><span class="td main"><b class="' + (r.activo ? "" : "off") + '">' + esc(r.texto) + '</b><span class="sub">' + esc(new Date(r.creado).toLocaleString("es-UY", { weekday: "short", hour: "2-digit", minute: "2-digit" })) + '</span></span><span class="td">' + esc(lab(APPS, r.app)) + '</span><span class="td acts">' + (r.activo ? '<button class="btn sm" data-a="perdidoOk" data-v="' + r.id + '">Sacar</button>' : '<span class="chip">Sacado</span>') + "</span></div>";
     }).join("") + "</div>";
     return h;
   }
 
-  /* ---------------- Secretaría: objetos perdidos ---------------- */
-  function perdidosHTML() {
-    var rows = (S.rows.perdidos || []);
-    var h = '<p class="lead">Publicá un objeto perdido o encontrado: aparece en las dos apps y les llega como aviso. Cuando se resuelva, tocá «Ya está».</p>';
-    if (!rows.length) h += '<div class="empty">No hay objetos publicados.</div>';
-    h += '<div class="list">' + rows.map(function (r) {
-      return '<div class="card"><div class="b ' + (r.activo ? "" : "off") + '"><b>' + esc(r.texto) + '</b><div class="chips"><span class="chip ' + (r.tipo === "perdido" ? "r" : "g") + '">' + esc(lab(TIPOS_A, r.tipo)) + "</span>" + (r.activo ? "" : '<span class="chip">Resuelto</span>') + "</div>" +
-        (r.activo ? '<div class="row-btns"><button class="btn sm" data-a="perdidoOk" data-v="' + r.id + '">Ya está</button></div>' : "") + "</div></div>";
-    }).join("") + "</div>";
-    return h + '<button class="btn orange fab" data-a="newPerdido">+ Publicar objeto</button>';
-  }
-  function openPerdido() {
-    var wrap = document.createElement("div"); wrap.id = "sheet";
-    wrap.innerHTML = '<div class="sheet-bg" data-a="closeBg"><div class="sheet"><h2>Objeto perdido o encontrado</h2><form id="perdForm">' +
-      '<label class="f"><span>¿Qué pasó?</span><select name="tipo"><option value="encontrado">Encontramos algo</option><option value="perdido">Alguien perdió algo</option></select></label>' +
-      '<label class="f"><span>Descripción <em>· qué es, dónde y a quién avisar</em></span><textarea name="texto" required placeholder="ej: Se encontró una campera azul en la fila 5 del teatro. Retirarla en la mesa de recepción."></textarea></label>' +
-      '<div class="acts"><span></span><div style="display:flex;gap:8px"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn orange" type="submit">Publicar en las apps</button></div></div></form></div></div>';
-    document.body.appendChild(wrap); setTimeout(function () { wrap.querySelector("textarea").focus(); }, 60);
-  }
-
-  /* ---------------- Carga por pestaña ---------------- */
-  function openTab(t) {
-    S.tab = t; render();
+  /* ---------------- Abrir una sección ---------------- */
+  function go(v) {
+    closeForm();
+    if (v === "pulpitoGo") { S.view = "orden"; render(); loadLookups().then(function () { pickDefaultCulto(); return loadOrden(); }).then(function () { subscribeOrden(); openPulpito(); }); return; }
+    if (!canSee(v === "avisosSec" ? "perdidos" : v)) return;
+    S.view = v; render(); window.scrollTo(0, 0);
     var p;
-    if (t === "orden") p = loadLookups().then(function () { cultoSel(); return loadOrden(); }).then(subscribeOrden);
-    else if (t === "registro") p = loadLookups().then(function () { return sb.from("registro_culto").select("*"); }).then(function (r) { S.rows.registro = r.data || []; });
-    else if (t === "perdidos") p = sb.from("avisos").select("*").in("tipo", ["perdido", "encontrado"]).order("creado", { ascending: false }).then(function (r) { S.rows.perdidos = r.data || []; });
-    else if (t === "ajustes") p = sb.from("ajustes").select("*").order("clave").then(function (r) { S.rows.ajustes = r.data || []; });
-    else p = Promise.all([load(t), loadLookups()]);
+    if (v === "home") return;
+    if (v === "orden") p = loadLookups().then(function () { pickDefaultCulto(); return loadOrden(); }).then(subscribeOrden);
+    else if (v === "registro") p = loadLookups().then(function () { pickDefaultCulto(); return sb.from("registro_culto").select("*"); }).then(function (r) { S.rows.registro = r.data || []; });
+    else if (v === "perdidos") p = sb.from("avisos").select("*").in("tipo", ["perdido", "encontrado"]).order("creado", { ascending: false }).then(function (r) { S.rows.perdidos = r.data || []; });
+    else if (v === "avisosSec") p = sb.from("avisos").select("*").order("creado", { ascending: false }).limit(30).then(function (r) { S.rows.avisos = r.data || []; });
+    else if (v === "ajustes") p = sb.from("ajustes").select("*").order("clave").then(function (r) { S.rows.ajustes = r.data || []; });
+    else p = Promise.all([load(v), loadLookups()]);
     p.then(render).catch(function (e) { toast("Error: " + (e.message || e)); });
   }
 
@@ -457,14 +607,17 @@
     var el = e.target.closest("[data-a]"); if (!el) return;
     var a = el.getAttribute("data-a"), v = el.getAttribute("data-v");
     if (a === "closeBg" && e.target !== el) return;
-    var rows = S.rows[S.tab] || [];
+    var rows = S.rows[S.view] || [];
     switch (a) {
-      case "tab": closeForm(); openTab(v); break;
-      case "logout": sb.auth.signOut().then(function () { S.user = null; S.rol = null; render(); }); break;
+      case "go": go(v); break;
+      case "home": go("home"); break;
+      case "logout": sb.auth.signOut().then(function () { S.user = null; S.rol = null; S.view = "home"; render(); }); break;
       case "toggleSignup": S.signup = !S.signup; S.msg = ""; render(); break;
-      case "new": openForm(S.tab, null); break;
-      case "edit": var pk = T[S.tab].pk || "id"; openForm(S.tab, rows.filter(function (r) { return String(r[pk]) === v; })[0]); break;
+      case "new": openForm(S.view, null); break;
+      case "edit": var pk = T[S.view].pk || "id"; openForm(S.view, rows.filter(function (r) { return String(r[pk]) === v; })[0]); break;
       case "close": case "closeBg": closeForm(); break;
+      case "noPub": $("#confirm").remove(); break;
+      case "siPub": $("#confirm").remove(); if (S.onConfirm) S.onConfirm(); S.onConfirm = null; break;
       case "del":
         if (!confirm("¿Borrar esto? No se puede deshacer.")) return;
         var ed = S.editing, cfg = T[ed.name], k = cfg.pk || "id";
@@ -484,21 +637,27 @@
         break;
       case "verIglesia": e.stopPropagation(); window.open(ROOT + "nacional/?ig=" + encodeURIComponent(v), "_blank"); break;
       case "pickCulto": S.culto = v; S.rows.orden = null; render(); loadOrden().then(render); break;
+      case "pickCultoP": S.culto = v; loadOrden().then(render); break;
       case "newOC": openOC(null); break;
-      case "editOC": openOC((S.rows.orden || []).filter(function (x) { return x.id === v; })[0]); break;
+      case "editOC": if (e.target.closest("button")) return; openOC((S.rows.orden || []).filter(function (x) { return x.id === v; })[0]); break;
       case "delOC": if (!confirm("¿Borrar este momento?")) return; sb.from("orden_culto").delete().eq("id", v).then(function () { closeForm(); loadOrden().then(render); }); break;
-      case "doneOC": var it = (S.rows.orden || []).filter(function (x) { return x.id === v; })[0]; if (!it) return; it.hecho = !it.hecho; render(); sb.from("orden_culto").update({ hecho: it.hecho }).eq("id", v).then(function () {}); break;
-      case "upOC": moveOC(v, -1); break;
-      case "downOC": moveOC(v, 1); break;
+      case "doneOC":
+        e.stopPropagation();
+        var it = (S.rows.orden || []).filter(function (x) { return x.id === v; })[0]; if (!it) return;
+        it.hecho = !it.hecho; render(); sb.from("orden_culto").update({ hecho: it.hecho }).eq("id", v).then(function () {}); break;
+      case "upOC": e.stopPropagation(); moveOC(v, -1); break;
+      case "downOC": e.stopPropagation(); moveOC(v, 1); break;
       case "pulpito": openPulpito(); break;
       case "closePulpito": closePulpito(); break;
+      case "iniciar": setInicio(new Date()); break;
+      case "reiniciar": if (confirm("¿Volver a la pantalla de bienvenida y reiniciar el cronómetro?")) setInicio(null); break;
       case "newPerdido": openPerdido(); break;
-      case "perdidoOk": sb.from("avisos").update({ activo: false }).eq("id", v).then(function () { toast("Listo, ya no aparece en las apps"); openTab("perdidos"); }); break;
+      case "perdidoOk": sb.from("avisos").update({ activo: false }).eq("id", v).then(function () { toast("Listo, ya no aparece en las apps"); go(S.view); }); break;
     }
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { if (S.pulpito) closePulpito(); else closeForm(); }
-    if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("card") && e.target.getAttribute("data-a")) { e.preventDefault(); e.target.click(); }
+    if ((e.key === "Enter" || e.key === " ") && e.target.getAttribute && e.target.getAttribute("role") === "button" && e.target.getAttribute("data-a")) { e.preventDefault(); e.target.click(); }
   });
   document.addEventListener("submit", function (e) {
     var f = e.target; e.preventDefault();
@@ -513,17 +672,22 @@
     } else if (f.id === "editForm") save(f);
     else if (f.id === "ajForm") {
       var ups = (S.rows.ajustes || []).filter(function (r) { return f.elements[r.clave] && f.elements[r.clave].value !== r.valor; }).map(function (r) { return sb.from("ajustes").update({ valor: f.elements[r.clave].value.trim() }).eq("clave", r.clave); });
-      Promise.all(ups).then(function () { toast(ups.length ? "Ajustes guardados" : "No hubo cambios"); openTab("ajustes"); });
+      Promise.all(ups).then(function () { toast(ups.length ? "Ajustes guardados" : "No hubo cambios"); go("ajustes"); });
     } else if (f.id === "ocForm") {
-      var d = { titulo: f.titulo.value.trim(), responsable: f.responsable.value.trim(), detalle: f.detalle.value.trim() };
+      var d = { titulo: f.titulo.value.trim(), responsable: f.responsable.value.trim(), detalle: f.detalle.value.trim(), hora: f.hora.value };
       var q = S.editingOC ? sb.from("orden_culto").update(d).eq("id", S.editingOC.id) : sb.from("orden_culto").insert(Object.assign(d, { culto: S.culto, orden: (S.rows.orden || []).length }));
       q.then(function (r) { if (r.error) return toast(r.error.message); closeForm(); loadOrden().then(render); });
     } else if (f.dataset.culto) {
       var n = function (k) { var x = f.elements[k].value.trim(); return x === "" ? null : Number(x.replace(",", ".")); };
-      sb.from("registro_culto").upsert({ culto: f.dataset.culto, asistencia: n("asistencia"), ofrenda: n("ofrenda"), llenos: n("llenos"), bautismos: n("bautismos"), notas: f.elements.notas.value.trim() })
-        .then(function (r) { if (r.error) return toast(r.error.message); toast("Guardado"); openTab("registro"); });
+      sb.from("registro_culto").upsert({ culto: f.dataset.culto, asistencia: n("asistencia"), ofrenda: n("ofrenda"), llenos: n("llenos"), promesas: n("promesas"), notas: f.elements.notas.value.trim() }, { onConflict: "culto" })
+        .then(function (r) { if (r.error) return toast(r.error.message); toast("Datos del culto guardados"); go("registro"); });
     } else if (f.id === "perdForm") {
-      sb.from("avisos").insert({ texto: f.texto.value.trim(), tipo: f.tipo.value, app: "ambas", autor: S.user.email }).then(function (r) { if (r.error) return toast(r.error.message); closeForm(); toast("Publicado en las apps"); openTab("perdidos"); });
+      var dp = { texto: f.texto.value.trim(), tipo: f.tipo.value, app: "ambas", autor: S.user.email };
+      confirmarAviso(dp.texto, "ambas", function () { sb.from("avisos").insert(dp).then(function (r) { if (r.error) return toast(r.error.message); closeForm(); toast("Publicado en las apps"); go("perdidos"); }); });
+    } else if (f.id === "avisoSecForm") {
+      var da = { texto: f.texto.value.trim(), app: f.app.value, tipo: f.tipo.value, autor: S.user.email };
+      if (!da.texto) return;
+      confirmarAviso(da.texto, da.app, function () { sb.from("avisos").insert(da).then(function (r) { if (r.error) return toast(r.error.message); toast("Aviso publicado"); go("avisosSec"); }); });
     }
   });
 
@@ -531,10 +695,9 @@
   function afterAuth(session) {
     S.user = session ? session.user : null; S.msg = "";
     if (!S.user) { render(); return; }
-    sb.from("staff").select("rol").eq("email", S.user.email.toLowerCase()).maybeSingle().then(function (r) {
-      S.rol = r.data ? r.data.rol : null;
-      if (!S.rol) { render(); return; }
-      var tabs = myTabs(); openTab((tabs[0] || [])[0]);
+    sb.from("staff").select("rol,nombre").eq("email", S.user.email.toLowerCase()).maybeSingle().then(function (r) {
+      S.rol = r.data ? r.data.rol : null; S.nombre = r.data ? r.data.nombre : "";
+      S.view = "home"; render();
     });
   }
   sb.auth.getSession().then(function (r) { afterAuth(r.data.session); });

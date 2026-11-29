@@ -75,6 +75,15 @@
         if (r.destacado) it.destacado = true;
         return it;
       });
+      // sin hora (ej. preludio): va justo antes del primer culto de ese día
+      D.programa.forEach(function (it) {
+        if (/^\d{1,2}:\d{2}$/.test(it.hora || "")) return;
+        var c = D.programa.filter(function (x) { return x.fecha === it.fecha && x.tipo === "culto" && /^\d{1,2}:\d{2}$/.test(x.hora || ""); })
+          .sort(function (a, b) { return a.hora < b.hora ? -1 : 1; })[0];
+        if (!c) return;
+        var p = c.hora.split(":"), m = +p[0] * 60 + +p[1] - 1;
+        it.sortH = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+      });
     }
     if (x.avisos) {
       var now = Date.now();
@@ -104,7 +113,8 @@
           // sin código: solo el nombre (para elegirlo en la lista)
           return { id: g.id, pais: g.pais, nombre: g.nombre, rango: g.rango, alojamiento: "hotel", habitacion: "", pin: "db", bloqueado: true };
         });
-      }
+      } else if (x.mio && x.mio.grupo) D.personas = [mapGrupo(x.mio.grupo)]; // primera visita con link: todavía no bajó la lista
+      if (x.mio && x.mio.grupo && !D.personas.some(function (p) { return p.id === x.mio.grupo.id; })) D.personas.push(mapGrupo(x.mio.grupo));
     }
   }
 

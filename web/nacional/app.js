@@ -419,7 +419,7 @@
   }
   function myAgenda() {
     var p = person(), items = D.programa.slice();
-    return items.sort(function (a, b) { return dateObj(a.fecha, a.hora) - dateObj(b.fecha, b.hora); });
+    return items.sort(function (a, b) { return dateObj(a.fecha, a.sortH || a.hora) - dateObj(b.fecha, b.sortH || b.hora); });
   }
   function nextItem() {
     var now = NOW(), items = myAgenda().filter(function (it) { return timed(it.hora); });
@@ -609,7 +609,7 @@
       if (s.letra) return '<details class="song"><summary>' + I.music + "<b>" + esc(s.titulo) + '</b></summary><div class="lyrics">' + esc(s.letra).replace(/\n/g, "<br>") + "</div></details>";
       return '<a class="song" href="https://www.google.com/search?q=' + encodeURIComponent("letra " + s.titulo + " coro") + '" target="_blank" rel="noopener">' + I.music + "<b>" + esc(s.titulo) + "</b><small>" + LT("Ver letra", "Ver letra") + "</small></a>";
     }
-    var h = '<div class="pad mus">' + musicaVisible(M);
+    var h = '<div class="pad mus"><p class="mus-verse">«Si oyereis hoy su voz, no endurezcáis vuestros corazones.» <span>Hebreos 3:15</span></p>' + musicaVisible(M);
     if (M.oculto) return h + "</div>";
     h += '<h2 class="h">' + LT("Canciones de la convención", "Canções da convenção") + '</h2><div class="rows">' + M.repertorio.map(function (s) {
       return '<a class="row" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(s.titulo + " " + s.autor) + '" target="_blank" rel="noopener">' + I.music + '<span class="txt">' + esc(s.titulo) + "<small>" + esc(s.autor) + " · " + LT("escuchar", "ouvir") + "</small></span>" + chev + "</a>";
@@ -819,9 +819,9 @@
       }
       var isNow = t && now >= dateObj(it.fecha, it.hora) && now <= (it.fin ? dateObj(it.fecha, it.fin) : new Date(dateObj(it.fecha, it.hora).getTime() + 2 * 36e5));
       var cls = "item" + (it.tipo === "culto" ? " culto with-photo" : "") + (it.destacado ? " star" : "") + (it.mine ? " mine" : "") + (pl && pl.cat === "iglesia" ? " at-church" : "");
-      h += '<div class="' + cls + ' rise" style="--i:' + i + '"><div class="t">' + (t ? esc(it.hora) : "—") + (it.fin ? "<small>" + esc(it.fin) + "</small>" : "") + "</div><div>" +
+      h += '<div class="' + cls + ' rise" style="--i:' + i + '"><div class="t">' + (t ? esc(it.hora) : it.sortH ? '<span class="antes">' + LT("Antes", "Antes") + "</span>" : "—") + (it.fin ? "<small>" + esc(it.fin) + "</small>" : "") + "</div><div>" +
         '<div class="k">' + (it.mine ? T("mine") : T("tipo_" + it.tipo)) + (isNow ? '<span class="now">' + T("now") + "</span>" : "") + "</div>" +
-        "<h3>" + esc(it.titulo) + (t ? "" : " · " + esc(it.hora)) + "</h3>" +
+        "<h3>" + esc(it.titulo) + (t || !it.hora ? "" : " · " + esc(it.hora)) + "</h3>" +
         (it.equipo ? '<div class="team">' + esc(it.equipo) + "</div>" : "") +
         (it.comision && byId(D.comisiones, it.comision) && byId(D.comisiones, it.comision).miembros.length ? '<div class="note">' + esc(byId(D.comisiones, it.comision).miembros.join(" · ")) + "</div>" : "") + (it.nota ? '<div class="note">' + esc(it.nota) + "</div>" : "") +
         (pl ? '<button class="where" data-a="seeMap" data-v="' + pl.id + '">' + I.pin + esc(pl.nombre) + "</button>" : "") +
@@ -954,6 +954,22 @@
   }
   function line(it) { var pl = it.lugar ? place(it.lugar) : null; return "<li><b>" + esc(it.hora) + "</b> " + esc(it.titulo) + (it.equipo ? " · " + esc(it.equipo) : "") + (pl ? " <span>(" + esc(pl.nombre) + ")</span>" : "") + "</li>"; }
   function dayName(f) { return fmt(f, { weekday: "long", day: "numeric" }); }
+  /* Chat: canciones de la convención (musica.js) */
+  function musicaAnswer(n) {
+    var M = window.MUSICA; if (!M) return "";
+    function nn(s) { return norm(s).replace(/\s+/g, " ").trim(); }
+    var songs = (M.invitado ? M.invitado.canciones : []), q = nn(n);
+    var hit = songs.filter(function (s) { var t = nn(s.titulo); return t.length > 3 && q.indexOf(t) >= 0; })[0];
+    function yt(s) { return '<a class="act press" href="https://youtu.be/' + esc(s.yt) + '" target="_blank" rel="noopener">' + I.music + LT("Escuchar", "Ouvir") + "</a>"; }
+    var verMus = btn("pviewGo", "musica", I.music + LT("Ver en Música", "Ver em Música"));
+    if (hit) return "«" + esc(hit.titulo) + "», " + LT("de", "de") + " " + esc(M.invitado.nombre) + ". " + LT("Podés escucharla acá:", "Você pode ouvir aqui:") + '<div class="bot-acts">' + yt(hit) + verMus + "</div>";
+    var lemaQ = /lema|transformame|ya no vivo yo|mi pasado|coro de la convencion|coro oficial/.test(q);
+    if (lemaQ && M.lema) return "<b>" + esc(M.lema.titulo) + '</b><div class="bot-lyrics">' + esc(M.lema.letra).replace(/\n/g, "<br>") + '</div><div class="bot-acts">' + verMus + "</div>";
+    if (!/musica|\bcoro|canto|cancion|canciones|alabanza|himno|cantar|cancao|cancoes|letra|repertorio|viteri|louvor/.test(q)) return "";
+    return LT("Estas son las canciones de la convención. Tocá una para escucharla, o escribime el nombre y te la paso:", "Estas são as canções da convenção. Toque uma para ouvir, ou me escreva o nome:") +
+      "<ul>" + (M.lema ? "<li><b>" + esc(M.lema.titulo) + "</b> · " + LT("con letra en Música", "com letra em Música") + "</li>" : "") + songs.map(function (s) { return '<li><a href="https://youtu.be/' + esc(s.yt) + '" target="_blank" rel="noopener"><b>' + esc(s.titulo) + "</b></a> · " + esc(M.invitado.nombre) + "</li>"; }).join("") + "</ul>" +
+      '<div class="bot-acts">' + verMus + "</div>";
+  }
   function answer(q) {
     var n = norm(q), p = person(), st = agendaState(), r = routeInfo(p);
     function has(re) { return re.test(n); }
@@ -966,8 +982,9 @@
     }
     // Oración y consejería (WhatsApp privado)
     if (has(/oracion|\borar\b|oren por|consejer|aconselh|oracao|angustia|estoy triste|necesito hablar/)) return LT("Si necesitás oración o hablar con alguien, podés escribirle en privado a un pastor por WhatsApp. Nadie más ve la conversación.", "Se precisar de oração ou falar com alguém, pode escrever em particular para um pastor pelo WhatsApp. Ninguém mais vê a conversa.") + '<div class="bot-acts">' + btn("waCons", "", I.wa + LT("Oración y consejería", "Oração e aconselhamento"), "wa") + "</div>";
-    // Música
-    if (has(/musica|\bcoro|canto|cancion|alabanza|himno|vocalista|cantar|cancao|repertorio/)) return LT("En Música está el coro lema con su letra y las canciones de Marco Viteri para escuchar.", "Em Música está o coro lema com a letra e as canções de Marco Viteri para ouvir.") + '<div class="bot-acts">' + btn("pviewGo", "musica", I.music + LT("Ver la música", "Ver a música")) + "</div>";
+    // Música: si nombra una canción, se la pasa; si no, la lista
+    var mus = musicaAnswer(n);
+    if (mus) return mus;
     // 2. Hablar con alguien
     if (has(/encargad|responsab|contact|hablar con|whatsapp|llamar|telefono|numero|alguien|persona|pastor/)) {
       return "Para cualquier cosa de la convención, hablá con tu pastor, <b>" + esc(p.pastor) + "</b>." + encargadoBtns() +
@@ -1037,7 +1054,7 @@
     if (has(/gracias|dios te bendiga|amen/)) return "¡Amén! Dios te bendiga. Acá estoy para lo que necesites.";
     return "No estoy seguro de haber entendido. Probá con una de estas preguntas" + (encargadoBtns() ? ", o escribile directamente a tu pastor:" + encargadoBtns() : ".");
   }
-  var QUICK = { es: ["¿Qué sigue ahora?", "¿A qué hora son los cultos?", "¿Cómo llego al teatro?", "¿Dónde comemos?", "Mandar fotos", "Música", "Necesito oración", "Lugares para conocer", "Emergencia"] };
+  var QUICK = { es: ["¿Qué sigue ahora?", "¿A qué hora son los cultos?", "¿Cómo llego al teatro?", "¿Dónde comemos?", "Mandar fotos", "Canciones", "Necesito oración", "Lugares para conocer", "Emergencia"] };
   function chatGreeting() {
     var p = person();
     return "¡Hola, hermanos de " + esc(p.nombre) + "! Soy el asistente de la convención. Preguntame lo que quieras: horarios de los cultos, cómo llegar al teatro, dónde comer…" +
@@ -1377,7 +1394,7 @@
     if (!("caches" in window)) return toast("Este navegador no permite guardar sin internet.");
     if (!navigator.onLine) return toast(T("offline"));
     S.dl = { done: 0, total: SHELL.length }; refreshOff();
-    caches.open("nac-shell-v6").then(function (shellC) {
+    caches.open("nac-shell-v7").then(function (shellC) {
       function step() { S.dl.done++; refreshOff(); }
       return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "reload" }).then(function (r) { if (r.ok) return shellC.put(u, r); }).catch(function () {}).then(step); }));
     }).then(function () {

@@ -60,7 +60,7 @@
       tipo_culto: "Culto", tipo_comida: "Comida", tipo_traslado: "Traslado", tipo_general: "Actividad", tipo_libre: "Tiempo libre", tipo_llegada: "Tu llegada",
       in: "en",
       tut: [
-        ["img/hotel.jpg", "Tu estadía", "En Inicio ves dónde dormís, tu habitación, con quién compartís y quién te busca cuando llegás."],
+        ["img/hotel.jpg", "Tu estadía", "En Inicio ves dónde te hospedás, quién te recibe cuando llegás y a quién escribirle."],
         ["img/teatro.jpg", "El programa", "Los cinco cultos del sábado y el domingo en el Teatro Cervantes, con las comidas y los traslados."],
         ["img/montevideo.jpg", "El mapa", "El hotel, lugares para conocer, shoppings y hospitales, con el tiempo para llegar. «Cómo llegar» abre Google Maps."],
         ["img/familia.jpg", "Siempre acompañado", "Escribí por WhatsApp o llamá a tus responsables de traslado, hospedaje o alimentación con un toque."],
@@ -102,7 +102,7 @@
       tipo_culto: "Culto", tipo_comida: "Refeição", tipo_traslado: "Traslado", tipo_general: "Atividade", tipo_libre: "Tempo livre", tipo_llegada: "Sua chegada",
       in: "em",
       tut: [
-        ["img/hotel.jpg", "Sua estadia", "No Início você vê onde vai dormir, seu quarto, com quem divide e quem te busca na chegada."],
+        ["img/hotel.jpg", "Sua estadia", "No Início você vê onde vai se hospedar, quem te recebe na chegada e com quem falar."],
         ["img/teatro.jpg", "A programação", "Os cinco cultos de sábado e domingo no Teatro Cervantes, com as refeições e os traslados."],
         ["img/montevideo.jpg", "O mapa", "O hotel, lugares para conhecer, shoppings e hospitais, com o tempo para chegar. «Como chegar» abre o Google Maps."],
         ["img/familia.jpg", "Sempre acompanhado", "Escreva pelo WhatsApp ou ligue para os responsáveis de traslado, hospedagem ou alimentação com um toque."],
@@ -283,7 +283,8 @@
       '<div class="flags-head"><img class="kenburns" src="img/culto4.jpg" alt=""><div><h1 class="h-xl rise" style="--i:0">¿De dónde venís?<span class="soft">De onde você vem?</span></h1></div></div>' +
       '<div class="flags">';
     D.paises.forEach(function (c, i) {
-      var n = D.personas.filter(function (p) { return p.pais === c.id; }).length;
+      // suma las personas de cada grupo ("4 pessoas" cuenta 4)
+      var n = D.personas.filter(function (p) { return p.pais === c.id; }).reduce(function (s, p) { var m = /(\d+)/.exec(p.rango || ""); return s + (m ? +m[1] : 1); }, 0);
       var word = c.lang === "pt" ? (n === 1 ? "pessoa" : "pessoas") : (n === 1 ? "persona" : "personas");
       h += '<button class="flag-btn pop" style="--i:' + (i + 2) + '" data-a="flag" data-v="' + c.id + '"><div class="flag">' + flag(c.id) + "</div><b>" + esc(c.nombre) + "</b><small>" + n + " " + word + "</small></button>";
     });
@@ -332,8 +333,8 @@
   function vInstall() {
     var sa = isStandalone(), name = firstName(person().nombre), h;
     var perks = [
-      [I.bell, LT("Avisos para que no te pierdas nada", "Avisos para você não perder nada"), LT("Lo que hacemos hoy, cuántos días faltan y lo que sigue después de cada culto: las vans, la comida y el lugar.", "O que fazemos hoje, quantos dias faltam e o que vem depois de cada culto: as vans, a refeição e o lugar.")],
-      [I.save, LT("Funciona sin internet", "Funciona sem internet"), LT("Tu habitación, el programa y los contactos, siempre a mano.", "Seu quarto, a programação e os contatos, sempre à mão.")],
+      [I.bell, LT("Avisos para que no te pierdas nada", "Avisos para você não perder nada"), LT("Lo que hacemos hoy, cuántos días faltan y lo que sigue después de cada culto: la comida y el lugar.", "O que fazemos hoje, quantos dias faltam e o que vem depois de cada culto: a refeição e o lugar.")],
+      [I.save, LT("Funciona sin internet", "Funciona sem internet"), LT("Tu hospedaje, el programa y los contactos, siempre a mano.", "Sua hospedagem, a programação e os contatos, sempre à mão.")],
       [I.device, LT("Se abre como una app", "Abre como um app"), LT("Con un toque desde tu pantalla de inicio, sin buscar el enlace.", "Com um toque na tela inicial, sem procurar o link.")]
     ];
     if (sa) perks = perks.slice(0, 1);
@@ -364,9 +365,16 @@
     return "<h3>" + LT("Instalar el portal", "Instalar o portal") + "</h3><p>" + LT("Abrí el menú del navegador (los tres puntos <b>⋮</b>) y elegí <b>«Instalar app»</b> o <b>«Agregar a pantalla de inicio»</b>.", "Abra o menu do navegador (os três pontos <b>⋮</b>) e escolha <b>«Instalar app»</b> ou <b>«Adicionar à tela inicial»</b>.") + "</p>";
   }
 
+  var AEREA = "img/montevideo-aerea.jpg";
   function vTutorial() {
-    var s = "", dots = "";
-    T("tut").forEach(function (sl, i) {
+    var s = "", dots = "", p = person(), a = p && aloj(p.alojamiento), enHotel = !a || a.id === "hotel";
+    T("tut").map(function (sl, i) {
+      if (enHotel) return sl;
+      // no duermen en el hotel: que no parezca que sí
+      if (i === 0) return [a.foto || AEREA, sl[1], LT("En Inicio ves dónde te hospedás, quién te recibe cuando llegás y a quién escribirle.", "No Início você vê onde vai se hospedar, quem te recebe na chegada e com quem falar.")];
+      if (i === 2) return [sl[0], sl[1], LT("Tu hospedaje, el teatro, lugares para conocer, shoppings y hospitales, con el tiempo para llegar. «Cómo llegar» abre Google Maps.", "Sua hospedagem, o teatro, lugares para conhecer, shoppings e hospitais, com o tempo para chegar. «Como chegar» abre o Google Maps.")];
+      return sl;
+    }).forEach(function (sl, i) {
       s += '<section class="tut-slide' + (i === 0 ? " seen" : "") + '"><div class="tut-photo"><img class="tut-bg" src="' + sl[0] + '" alt=""><img class="tut-img" src="' + sl[0] + '" alt=""></div><div class="tut-text"><h2>' + esc(sl[1]) + "</h2><p>" + esc(sl[2]) + "</p></div></section>";
       dots += '<i class="' + (i === 0 ? "on" : "") + '"></i>';
     });
@@ -425,7 +433,7 @@
   function myAgenda() {
     var p = person(), items = D.programa.slice();
     if (p.llegada && p.llegada.fecha) items.push({ fecha: p.llegada.fecha, hora: p.llegada.hora, tipo: "llegada", titulo: T("yourArrival") + " · " + p.llegada.numero, lugar: (MEDIO[p.llegada.medio] || {}).lugar, mine: true });
-    return items.sort(function (a, b) { return dateObj(a.fecha, a.hora) - dateObj(b.fecha, b.hora); });
+    return items.sort(function (a, b) { return dateObj(a.fecha, a.sortH || a.hora) - dateObj(b.fecha, b.sortH || b.hora); });
   }
   function nextItem() {
     var now = NOW(), items = myAgenda().filter(function (it) { return timed(it.hora); });
@@ -455,7 +463,7 @@
     if (ahora) h += blk(ahora);
 
     h += blk('<h2 class="h">' + T("myStay") + "</h2>" +
-      '<div class="panel"><div class="stay">' + (a.foto ? '<img src="' + a.foto + '" alt="' + esc(a.nombre) + '">' : '<div class="stay-noimg">' + I.bed + "</div>") +
+      '<div class="panel"><div class="stay"><img src="' + (a.foto || AEREA) + '" alt="' + esc(a.foto ? a.nombre : "Montevideo desde el cielo") + '">' +
       "<div><h3>" + esc(a.nombre) + "</h3><p>" + esc(a.direccion) + "</p>" + (hasRoom(p) ? '<div class="room"><b>' + esc(p.habitacion) + "</b><span>" + T("room") + "</span></div>" : "") + "</div></div>" +
       (a.id === "hotel" ? '<div class="finding">' + T("sameHotel") + "</div>" : "") +
       '<div class="kv">' + (p.comparte && p.comparte !== "—" ? "<div><span>" + T("shares") + "</span><b>" + esc(p.comparte) + "</b></div>" : "") + "<div><span>" + T("checkin") + " / " + T("checkout") + "</span><b>" + esc(a.checkin) + " · " + esc(a.checkout) + "</b></div><div><span>" + T("breakfast") + "</span><b>" + esc(a.desayuno) + "</b></div></div>" +
@@ -595,7 +603,7 @@
       if (s.letra) return '<details class="song"><summary>' + I.music + "<b>" + esc(s.titulo) + '</b></summary><div class="lyrics">' + esc(s.letra).replace(/\n/g, "<br>") + "</div></details>";
       return '<a class="song" href="https://www.google.com/search?q=' + encodeURIComponent("letra " + s.titulo + " coro") + '" target="_blank" rel="noopener">' + I.music + "<b>" + esc(s.titulo) + "</b><small>" + LT("Ver letra", "Ver letra") + "</small></a>";
     }
-    var h = '<div class="pad mus">' + musicaVisible(M);
+    var h = '<div class="pad mus"><p class="mus-verse">«Si oyereis hoy su voz, no endurezcáis vuestros corazones.» <span>Hebreos 3:15</span></p>' + musicaVisible(M);
     if (M.oculto) return h + "</div>";
     h += '<h2 class="h">' + LT("Canciones de la convención", "Canções da convenção") + '</h2><div class="rows">' + M.repertorio.map(function (s) {
       return '<a class="row" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(s.titulo + " " + s.autor) + '" target="_blank" rel="noopener">' + I.music + '<span class="txt">' + esc(s.titulo) + "<small>" + esc(s.autor) + " · " + LT("escuchar", "ouvir") + "</small></span>" + chev + "</a>";
@@ -807,9 +815,9 @@
       }
       var isNow = t && now >= dateObj(it.fecha, it.hora) && now <= (it.fin ? dateObj(it.fecha, it.fin) : new Date(dateObj(it.fecha, it.hora).getTime() + 2 * 36e5));
       var cls = "item" + (it.tipo === "culto" ? " culto with-photo" : "") + (it.destacado ? " star" : "") + (it.mine ? " mine" : "") + (pl && pl.cat === "iglesia" ? " at-church" : "");
-      h += '<div class="' + cls + ' rise" style="--i:' + i + '"><div class="t">' + (t ? esc(it.hora) : "—") + (it.fin ? "<small>" + esc(it.fin) + "</small>" : "") + "</div><div>" +
+      h += '<div class="' + cls + ' rise" style="--i:' + i + '"><div class="t">' + (t ? esc(it.hora) : it.sortH ? '<span class="antes">' + LT("Antes", "Antes") + "</span>" : "—") + (it.fin ? "<small>" + esc(it.fin) + "</small>" : "") + "</div><div>" +
         '<div class="k">' + (it.mine ? T("mine") : T("tipo_" + it.tipo)) + (isNow ? '<span class="now">' + T("now") + "</span>" : "") + "</div>" +
-        "<h3>" + esc(it.titulo) + (t ? "" : " · " + esc(it.hora)) + "</h3>" +
+        "<h3>" + esc(it.titulo) + (t || !it.hora ? "" : " · " + esc(it.hora)) + "</h3>" +
         (it.equipo ? '<div class="team">' + esc(it.equipo) + "</div>" : "") + (it.nota ? '<div class="note">' + esc(it.nota) + "</div>" : "") +
         (pl ? '<button class="where" data-a="seeMap" data-v="' + pl.id + '">' + I.pin + esc(pl.nombre) + "</button>" : "") +
         (pl && pl.cat === "iglesia" && pl.foto ? '<button class="church-thumb press" data-a="seeMap" data-v="' + pl.id + '"><img src="' + pl.foto + '" alt="' + esc(pl.nombre) + '"></button>' : "") + "</div></div>";
@@ -849,7 +857,7 @@
       offlineRow() + installRow() + notifRow() +
       (D.demo ? '<button class="row" data-a="sim">' + I.cal + '<span class="txt">' + LT("Probar: simular la hora", "Testar: simular a hora") + "<small>" + LT("Para ver Inicio como durante la convención", "Para ver o Início como durante a convenção") + '</small></span><span class="end">' + esc(simLabel()) + "</span></button>" : "") +
       "</div>";
-    var cred = D.lugares.filter(function (l) { return l.cred; });
+    var cred = D.lugares.filter(function (l) { return l.cred; }).concat([{ nombre: "Montevideo desde el cielo", cred: "Intendencia de Montevideo · CC BY-SA 4.0" }]);
     h += '<details class="credits"><summary>' + T("credits") + "</summary><p>" + T("creditsSub") + "</p><ul>" +
       cred.map(function (l) { return "<li><b>" + esc(l.nombre) + "</b> · " + esc(l.cred) + "</li>"; }).join("") + "</ul><p>" + T("mapBy") + "</p></details>";
     h += '<div class="rows" style="margin-top:22px"><button class="row sos" data-a="logout">' + I.out + '<span class="txt">' + LT("Cerrar sesión", "Sair") + "<small>" + LT("El portal vuelve a empezar desde el principio", "O portal recomeça desde o início") + "</small></span></button></div>";
@@ -944,6 +952,22 @@
   }
   function line(it) { var pl = it.lugar ? place(it.lugar) : null; return "<li><b>" + esc(it.hora) + "</b> " + esc(it.titulo) + (it.equipo ? " · " + esc(it.equipo) : "") + (pl ? " <span>(" + esc(pl.nombre) + ")</span>" : "") + "</li>"; }
   function dayName(f) { return fmt(f, { weekday: "long", day: "numeric" }); }
+  /* Chat: canciones de la convención (musica.js) */
+  function musicaAnswer(n) {
+    var M = window.MUSICA; if (!M) return "";
+    function nn(s) { return norm(s).replace(/\s+/g, " ").trim(); }
+    var songs = (M.invitado ? M.invitado.canciones : []), q = nn(n);
+    var hit = songs.filter(function (s) { var t = nn(s.titulo); return t.length > 3 && q.indexOf(t) >= 0; })[0];
+    function yt(s) { return '<a class="act press" href="https://youtu.be/' + esc(s.yt) + '" target="_blank" rel="noopener">' + I.music + LT("Escuchar", "Ouvir") + "</a>"; }
+    var verMus = btn("pviewGo", "musica", I.music + LT("Ver en Música", "Ver em Música"));
+    if (hit) return "«" + esc(hit.titulo) + "», " + LT("de", "de") + " " + esc(M.invitado.nombre) + ". " + LT("Podés escucharla acá:", "Você pode ouvir aqui:") + '<div class="bot-acts">' + yt(hit) + verMus + "</div>";
+    var lemaQ = /lema|transformame|ya no vivo yo|mi pasado|coro de la convencion|coro oficial/.test(q);
+    if (lemaQ && M.lema) return "<b>" + esc(M.lema.titulo) + '</b><div class="bot-lyrics">' + esc(M.lema.letra).replace(/\n/g, "<br>") + '</div><div class="bot-acts">' + verMus + "</div>";
+    if (!/musica|\bcoro|canto|cancion|canciones|alabanza|himno|cantar|cancao|cancoes|letra|repertorio|viteri|louvor/.test(q)) return "";
+    return LT("Estas son las canciones de la convención. Tocá una para escucharla, o escribime el nombre y te la paso:", "Estas são as canções da convenção. Toque uma para ouvir, ou me escreva o nome:") +
+      "<ul>" + (M.lema ? "<li><b>" + esc(M.lema.titulo) + "</b> · " + LT("con letra en Música", "com letra em Música") + "</li>" : "") + songs.map(function (s) { return '<li><a href="https://youtu.be/' + esc(s.yt) + '" target="_blank" rel="noopener"><b>' + esc(s.titulo) + "</b></a> · " + esc(M.invitado.nombre) + "</li>"; }).join("") + "</ul>" +
+      '<div class="bot-acts">' + verMus + "</div>";
+  }
   function answer(q) {
     var n = norm(q), p = person(), a = aloj(p.alojamiento), st = agendaState();
     function has(re) { return re.test(n); }
@@ -956,8 +980,9 @@
     }
     // Oración y consejería (WhatsApp privado)
     if (has(/oracion|\borar\b|oren por|consejer|aconselh|oracao|angustia|estoy triste|necesito hablar/)) return LT("Si necesitás oración o hablar con alguien, podés escribirle en privado a un pastor por WhatsApp. Nadie más ve la conversación.", "Se precisar de oração ou falar com alguém, pode escrever em particular para um pastor pelo WhatsApp. Ninguém mais vê a conversa.") + '<div class="bot-acts">' + btn("waCons", "", I.wa + LT("Oración y consejería", "Oração e aconselhamento"), "wa") + "</div>";
-    // Música
-    if (has(/musica|\bcoro|canto|cancion|alabanza|himno|vocalista|cantar|cancao|repertorio/)) return LT("En Música está el coro lema con su letra y las canciones de Marco Viteri para escuchar.", "Em Música está o coro lema com a letra e as canções de Marco Viteri para ouvir.") + '<div class="bot-acts">' + btn("pviewGo", "musica", I.music + LT("Ver la música", "Ver a música")) + "</div>";
+    // Música: si nombra una canción, se la pasa; si no, la lista
+    var mus = musicaAnswer(n);
+    if (mus) return mus;
     // 2. Hablar con alguien
     if (has(/encargad|responsab|contact|hablar con|whatsapp|llamar|telefono|numero|ligar|falar|alguien|pessoa|persona/)) {
       var e = encargado();
@@ -976,7 +1001,7 @@
     if (has(/comer|comem|comida|almuerz|almorz|cena|desayun|comedor|hambre|almoc|jantar|cafe da manha|refeic|fome/)) {
       var meals = D.programa.filter(function (x) { return x.tipo === "comida"; });
       return LT("Estas son las comidas:", "Estas são as refeições:") + "<ul>" + meals.map(function (m) { return "<li><b>" + esc(fmt(m.fecha, { weekday: "short", day: "numeric" })) + " " + esc(m.hora) + "</b> " + esc(m.titulo) + " <span>(" + esc(place(m.lugar).nombre) + ")</span></li>"; }).join("") + "</ul>" +
-        LT("Las comidas en las iglesias tienen traslado en van desde el hotel.", "As refeições nas igrejas têm traslado de van desde o hotel.") +
+        LT("Si no sabés cómo llegar, escribile a tu encargado.", "Se não souber como chegar, escreva para o seu responsável.") +
         '<div class="bot-acts">' + btn("seeMap", "curva", I.pin + "Curva de Maroñas") + btn("seeMap", "cerroiglesia", I.pin + "El Cerro") + "</div>";
     }
     // 5. Vans y traslados
@@ -1056,12 +1081,12 @@
     return LT("No estoy seguro de haber entendido. Probá con una de estas preguntas, o escribile directamente a tu encargado:", "Não tenho certeza se entendi. Tente uma destas perguntas ou escreva direto para o seu responsável:") + encargadoBtns();
   }
   var QUICK = {
-    es: ["¿Qué sigue ahora?", "¿A qué hora son los cultos?", "¿Dónde comemos?", "¿Cuándo salen las vans?", "Mi habitación", "Mi llegada", "Música", "Necesito oración", "Lugares para conocer", "Cambio de dinero", "Emergencia"],
-    pt: ["O que vem agora?", "Que horas são os cultos?", "Onde vamos comer?", "Quando saem as vans?", "Meu quarto", "Minha chegada", "Música", "Preciso de oração", "Lugares para conhecer", "Câmbio de dinheiro", "Emergência"]
+    es: ["¿Qué sigue ahora?", "¿A qué hora son los cultos?", "¿Dónde comemos?", "Mi hospedaje", "Mi llegada", "Canciones", "Necesito oración", "Lugares para conocer", "Cambio de dinero", "Emergencia"],
+    pt: ["O que vem agora?", "Que horas são os cultos?", "Onde vamos comer?", "Minha hospedagem", "Minha chegada", "Canções", "Preciso de oração", "Lugares para conhecer", "Câmbio de dinheiro", "Emergência"]
   };
   function chatGreeting() {
     var p = person(), e = encargado();
-    return LT("¡Hola, " + esc(firstName(p.nombre)) + "! Soy el asistente de la convención. Preguntame lo que quieras: horarios de los cultos, dónde comemos, cuándo salen las vans, tu habitación…", "Olá, " + esc(firstName(p.nombre)) + "! Sou o assistente da convenção. Pergunte o que quiser: horários dos cultos, onde comemos, quando saem as vans, seu quarto…") +
+    return LT("¡Hola, " + esc(firstName(p.nombre)) + "! Soy el asistente de la convención. Preguntame lo que quieras: horarios de los cultos, dónde comemos, tu hospedaje, las canciones…", "Olá, " + esc(firstName(p.nombre)) + "! Sou o assistente da convenção. Pergunte o que quiser: horários dos cultos, onde comemos, sua hospedagem, as canções…") +
       "<p class=\"bot-sub\">" + LT("Si preferís hablar con una persona, tu encargado es <b>", "Se preferir falar com uma pessoa, seu responsável é <b>") + esc(e.nombre) + "</b>.</p>" + encargadoBtns() +
       "<p class=\"bot-sub\">" + LT("¿Cómo estás? ¿Va todo bien con tu estadía?", "Como você está? Está tudo bem com a sua estadia?") + "</p>" +
       '<div class="bot-acts">' + btn("chatFeel", "ok", LT("Todo bien", "Tudo bem")) + btn("chatFeel", "help", LT("Necesito ayuda", "Preciso de ajuda")) + "</div>";
@@ -1124,7 +1149,7 @@
       { title: LT("¡Bienvenido al portal!", "Bem-vindo ao portal!"), text: LT("Un recorrido rápido, sin tocar nada.", "Um tour rápido, sem tocar em nada."), dur: 2400 },
       { tab: "inicio", scroll: ".stay", sel: ".stay", up: ".panel", title: T("tInicio"), text: LT("Tu estadía, tu llegada y lo que sigue.", "Sua estadia, sua chegada e o que vem a seguir.") },
       { tab: "inicio", sel: '.nav button[data-v="mapa"]', title: T("tMapa"), text: LT("Montevideo con todo lo importante y «Cómo llegar».", "Montevidéu com tudo o que importa e «Como chegar».") },
-      { tab: "inicio", sel: '.nav button[data-v="programa"]', title: T("tPrograma"), text: LT("Los cultos, las comidas, las vans y la música.", "Os cultos, as refeições, as vans e a música.") },
+      { tab: "inicio", sel: '.nav button[data-v="programa"]', title: T("tPrograma"), text: LT("Los cultos, las comidas y la música.", "Os cultos, as refeições e a música.") },
       { tab: "inicio", sel: '.nav button[data-v="contactos"]', title: T("tContactos"), text: LT("Tu equipo por WhatsApp, con un toque.", "Sua equipe pelo WhatsApp, com um toque.") },
       { tab: "inicio", sel: ".chat-fab", title: LT("¿Dudas?", "Dúvidas?"), text: LT("Preguntale al asistente cuando quieras.", "Pergunte ao assistente quando quiser.") },
       { tab: "inicio", title: LT("¡Listo, " + firstName(p.nombre) + "!", "Pronto, " + firstName(p.nombre) + "!"), text: LT("Dios te bendiga. Te esperamos.", "Deus te abençoe. Esperamos você."), dur: 2200 }
@@ -1387,7 +1412,7 @@
   }
   // Ejemplo para ver cómo llega un aviso
   function testNotif() {
-    showNotif({ k: "prueba", title: LT("¡Qué bendición!", "Que bênção!"), body: LT("Esperamos que el culto haya sido de gran bendición. Te recordamos lo que sigue: 11:45 salen las vans hacia la Iglesia Curva de Maroñas para el almuerzo. Tocá para ver el programa.", "Esperamos que o culto tenha sido de grande bênção. Lembramos o que vem a seguir: 11:45 saem as vans para a Igreja Curva de Maroñas para o almoço. Toque para ver a programação."), tab: "programa" });
+    showNotif({ k: "prueba", title: LT("¡Qué bendición!", "Que bênção!"), body: LT("Esperamos que el culto haya sido de gran bendición. Te recordamos lo que sigue: a las 13:00 almorzamos en la Iglesia Curva de Maroñas. Tocá para ver el programa.", "Esperamos que o culto tenha sido de grande bênção. Lembramos o que vem a seguir: 11:45 saem as vans para a Igreja Curva de Maroñas para o almoço. Toque para ver a programação."), tab: "programa" });
     toast(LT("Te mandamos un aviso de ejemplo", "Enviamos um aviso de exemplo"));
   }
   function wantsInstallScreen() {
@@ -1411,7 +1436,7 @@
     if (!("caches" in window)) return toast("Este navegador no permite guardar sin internet.");
     if (!navigator.onLine) return toast(T("offline"));
     S.dl = { done: 0, total: SHELL.length }; refreshOff();
-    caches.open("conv-shell-v10").then(function (shellC) {
+    caches.open("conv-shell-v11").then(function (shellC) {
       function step() { S.dl.done++; refreshOff(); }
       return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "reload" }).then(function (r) { if (r.ok) return shellC.put(u, r); }).catch(function () {}).then(step); }));
     }).then(function () {

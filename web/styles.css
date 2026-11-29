@@ -717,3 +717,11 @@ h2.h { font-family: var(--display); font-weight: 400; font-size: 26px; text-tran
 .yt-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
 .yt-cap b { font-weight: 600; font-size: 15.5px; }
 .yt-cap a { flex: none; font-size: 13px; font-weight: 600; color: var(--orange-ink); text-decoration: none; }
+
+/* Actividad sin hora (ej. preludio) */
+.antes { display: inline-block; font-family: var(--text); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; background: var(--sand); color: var(--muted); padding: 3px 8px; border-radius: 999px; }
+/* Música: versículo */
+.mus-verse { font-size: 15px; line-height: 1.55; color: var(--muted); font-style: italic; margin: 4px 0 6px; padding-left: 14px; border-left: 3px solid var(--orange, #E86A17); }
+.mus-verse span { display: block; font-style: normal; font-size: 12.5px; font-weight: 600; margin-top: 4px; color: var(--orange-ink); }
+/* Chat: letra */
+.bot-lyrics { margin-top: 8px; font-size: 14.5px; line-height: 1.65; }
