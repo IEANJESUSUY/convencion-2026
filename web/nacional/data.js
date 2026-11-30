@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    REAL: nombre, lema, fechas, sede, cultos (de la escaleta), iglesias,
    pastores, direcciones (6 exactas, 4 aproximadas), teléfonos de 4 pastores.
-   FALTA: teléfonos de los otros pastores, Comunicaciones y Consejería.
+   Teléfonos de los 10 pastores cargados (también en la base).
    Mientras "demo" sea true, WhatsApp y llamar NO abren números reales.
    Las fotos de la sede y de la convención anterior se toman de ../img.
    ===================================================================== */
@@ -60,18 +60,18 @@ window.DATA = {
       web: "https://ieanjesusmaldonado.org", facebook: "https://www.facebook.com/profile.php?id=100066598476732",
       foto: "img/iglesias/maldonado.jpg", fotoPos: "50% 45%" },
     { id: "melo", nombre: "Melo", saludo: "Hermanos de Melo", depto: "Cerro Largo",
-      pastor: "Pr. Santiago Pérez", pastorTel: "",
+      pastor: "Pr. Santiago Pérez", pastorTel: "+598 94 204 023",
       direccion: "Ruta 26 Nº 1223, Barrio Murgia, Melo", lat: -32.3767014, lng: -54.158278, exacta: true,
       horarios: ["Martes 19:00", "Domingo 18:00"],
       facebook: "https://www.facebook.com/profile.php?id=100086098477357",
       foto: "img/iglesias/melo.jpg", fotoPos: "50% 55%" },
     { id: "acegua", nombre: "Aceguá", saludo: "Hermanos de Aceguá", depto: "Cerro Largo",
-      pastor: "Pr. Santiago Pérez", pastorTel: "",
+      pastor: "Pr. Santiago Pérez", pastorTel: "+598 94 204 023",
       direccion: "Aceguá, Cerro Largo", lat: -31.87, lng: -54.162, exacta: false,
       facebook: "https://www.facebook.com/iansjesus.acegua",
       foto: "img/iglesias/acegua.jpg", fotoPos: "50% 72%" },
     { id: "treintaytres", nombre: "Treinta y Tres", saludo: "Hermanos de Treinta y Tres", depto: "Treinta y Tres",
-      pastor: "Pr. Santiago Pérez", pastorTel: "",
+      pastor: "Pr. Santiago Pérez", pastorTel: "+598 94 204 023",
       direccion: "Diego Lamas y Areguatí, Treinta y Tres", lat: -33.2249465, lng: -54.3822522, exacta: true,
       horarios: ["Sábado 16:00 · actividades especiales"],
       web: "https://sites.google.com/view/iean-jesus-treinta-y-tres/inicio", facebook: "https://www.facebook.com/profile.php?id=100069780722086",
@@ -83,12 +83,12 @@ window.DATA = {
       facebook: "https://www.facebook.com/ieanjesus.tacuarembo",
       foto: "img/iglesias/tacuarembo.jpg", fotoPos: "50% 70%" },
     { id: "artigas", nombre: "Artigas", saludo: "Hermanos de Artigas", depto: "Artigas",
-      pastor: "Pr. Antonio Farro", pastorTel: "",
+      pastor: "Pr. Antonio Farro", pastorTel: "+598 97 810 192",
       direccion: "Aparicio Saravia y Zunín Padilla, Artigas", lat: -30.3982248, lng: -56.4598935, exacta: true,
       facebook: "https://www.facebook.com/ieanjesus.artigas.uruguay",
       foto: "img/iglesias/artigas.jpg", fotoPos: "50% 60%" },
     { id: "salto", nombre: "Salto", saludo: "Hermanos de Salto", depto: "Salto",
-      pastor: "Pr. Josué Rivera", pastorTel: "",
+      pastor: "Pr. Josué Rivera", pastorTel: "+598 97 126 718",
       direccion: "Salto", lat: -31.3833, lng: -57.9667, exacta: false,
       facebook: "https://www.facebook.com/profile.php?id=100016911125717",
       foto: "img/iglesias/salto.jpg", fotoPos: "50% 88%" },
@@ -103,7 +103,7 @@ window.DATA = {
       facebook: "https://www.facebook.com/profile.php?id=100092995239132",
       foto: "img/iglesias/el-cerro.jpg", fotoPos: "50% 50%" },
     { id: "lapaz", nombre: "La Paz", saludo: "Hermanos de La Paz", depto: "Canelones", nueva: true,
-      pastor: "Pr. William Jiménez", pastorTel: "",
+      pastor: "Pr. William Jiménez", pastorTel: "+598 95 816 790",
       direccion: "La Paz, Canelones", lat: -34.7606, lng: -56.2253, exacta: false,
       facebook: "https://www.facebook.com/profile.php?id=61595336649599",
       foto: "img/iglesias/la-paz.jpg", fotoPos: "50% 78%" }

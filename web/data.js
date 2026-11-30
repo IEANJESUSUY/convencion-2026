@@ -89,7 +89,7 @@ window.DATA = {
     { id: "c_karol", area: "Delegación de Brasil", nombre: "Karol de Cortés", whatsapp: "+598 97 458 806", horario: "Todo el día", paises: ["br"] },
     { id: "c_jorge", area: "Delegaciones de Argentina y Chile", nombre: "P. Jorge Cevallos", whatsapp: "+598 93 659 047", horario: "Todo el día", paises: ["ar", "cl"] },
     { id: "c_hector", area: "Delegación de Colombia", nombre: "P. Héctor Rúa", whatsapp: "+598 97 665 370", horario: "Todo el día", paises: ["co"] },
-    { id: "c_william", area: "Traslados de regreso", nombre: "P. William Jiménez", whatsapp: "", horario: "Según tu vuelo", paises: ["ec", "us"] },
+    { id: "c_william", area: "Traslados de regreso", nombre: "P. William Jiménez", whatsapp: "+598 95 816 790", horario: "Según tu vuelo", paises: ["ec", "us"] },
     { id: "c_erika", area: "Comidas del sábado · El Cerro", nombre: "Ericka Montiel", whatsapp: "+598 93 543 141", horario: "Sábado", paises: [] },
     { id: "c_abby", area: "Comidas del domingo · Curva de Maroñas", nombre: "Abigail Oña", whatsapp: "+598 91 321 056", horario: "Domingo", paises: [] }
   ],
