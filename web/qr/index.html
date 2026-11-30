@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Códigos QR · Convención 2026</title>
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../fonts.css">
+  <style>
+    :root { --ink: #1F0F0C; --brick: #8E2A1F; --orange: #E86A17; --cream: #F6EFE6; --display: "Oswald", "Arial Narrow", sans-serif; --text: "Poppins", system-ui, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #E9DFD3; color: var(--ink); font-family: var(--text); padding: 24px 16px 40px; }
+    .bar { max-width: 1000px; margin: 0 auto 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .bar h1 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 24px; }
+    .bar p { font-size: 14px; color: #6B5751; }
+    .bar button { background: var(--orange); color: #fff; border: 0; border-radius: 999px; padding: 12px 22px; font: 600 15px var(--text); cursor: pointer; }
+    .sheet { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .card { background: var(--cream); border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(60,20,10,.15); break-inside: avoid; }
+    .head { background: linear-gradient(135deg, #1A0B09, var(--brick)); color: #fff; padding: 22px 24px 20px; }
+    .head img { height: 34px; width: auto; }
+    .head small { display: block; margin-top: 14px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #F7B98A; }
+    .head h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 34px; line-height: 1; margin-top: 4px; }
+    .head p { font-size: 15px; opacity: .9; margin-top: 6px; }
+    .qr { background: #fff; margin: 22px 24px 0; border-radius: 18px; padding: 18px; display: grid; place-items: center; }
+    .qr svg { width: 100%; max-width: 260px; height: auto; display: block; }
+    .steps { list-style: none; padding: 18px 24px 8px; display: grid; gap: 8px; counter-reset: s; }
+    .steps li { counter-increment: s; display: flex; gap: 10px; font-size: 14.5px; line-height: 1.4; }
+    .steps li::before { content: counter(s); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+    .steps li span { display: block; color: #6B5751; font-size: 13px; }
+    .link { margin: 6px 24px 22px; font-size: 12.5px; color: #6B5751; word-break: break-all; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .bar { display: none; }
+      .sheet { grid-template-columns: 1fr 1fr; gap: 14px; }
+      .card { box-shadow: none; border: 1px solid #ddd; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div><h1>Códigos QR de la convención</h1><p>Para imprimir o mandar por WhatsApp (sacale captura a cada tarjeta).</p></div>
+    <button onclick="window.print()">Imprimir</button>
+  </div>
+  <main class="sheet">
+    <article class="card">
+      <div class="head"><img src="../img/logo.png" alt="IEANJESÚS"><small>Convención Nacional Uruguay 2026</small><h2>Delegaciones</h2><p>Bienvenidos al Uruguay · Bem-vindos ao Uruguai</p></div>
+      <div class="qr" id="qrDel"></div>
+      <ol class="steps">
+        <li><div>Escaneá el código con la cámara<span>Escaneie o código com a câmera</span></div></li>
+        <li><div>Elegí tu país, tu nombre y tocá tu número<span>Escolha seu país, seu nome e toque o seu número</span></div></li>
+        <li><div>Tocá «Instalar» para tenerla como app<span>Toque «Instalar» para ter como aplicativo</span></div></li>
+      </ol>
+      <p class="link" id="lDel"></p>
+    </article>
+    <article class="card">
+      <div class="head"><img src="../img/logo.png" alt="IEANJESÚS"><small>Convención Nacional Uruguay 2026</small><h2>Iglesias de Uruguay</h2><p>«Transformados a su imagen» · 5 y 6 de diciembre</p></div>
+      <div class="qr" id="qrNac"></div>
+      <ol class="steps">
+        <li><div>Escaneá el código con la cámara</div></li>
+        <li><div>Elegí tu iglesia</div></li>
+        <li><div>Tocá «Instalar» para tenerla como app y recibir los avisos</div></li>
+      </ol>
+      <p class="link" id="lNac"></p>
+    </article>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script>
+    (function () {
+      var base = new URL("../", location.href).href;
+      function pinta(id, linkId, url) {
+        var q = qrcode(0, "M"); q.addData(url); q.make();
+        document.getElementById(id).innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+        document.getElementById(linkId).textContent = url;
+      }
+      pinta("qrDel", "lDel", base);
+      pinta("qrNac", "lNac", base + "nacional/");
+    })();
+  </script>
+</body>
+</html>

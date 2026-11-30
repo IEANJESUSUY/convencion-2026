@@ -1,7 +1,8 @@
 /* Avisos del portal (notificaciones en el celular).
    Lo usan la página (app.js) y el service worker (sw.js), así los dos calculan lo mismo.
    No hay servidor: cada celular calcula sus avisos a partir del programa de data.js.
-   - Faltan N días para la convención (30, 14, 7, 3, 2 y 1 día antes, a las 9:00)
+   - Faltan N días para la convención (a las 9:00; los últimos 10 días, con el versículo del día)
+   - Los últimos 5 días, a las 20:00: las canciones de Marco Viteri, el coro lema, revisar la llegada
    - Cada día con actividades, a las 7:30: lo que hacemos hoy
    - 20 minutos antes de cada culto y de cada salida de las vans
    - Al terminar cada culto: «Esperamos que el culto haya sido de gran bendición…» y lo que sigue
@@ -52,6 +53,21 @@
           L("Mañana a las " + first0.hora + " nos encontramos en el Teatro Cervantes. Tocá para ver el programa.", "Amanhã às " + first0.hora + " nos encontramos no Teatro Cervantes. Toque para ver a programação."), "programa");
         else add("cd" + n, d, 14 * H, L("Faltan " + n + " días para la convención", "Faltam " + n + " dias para a convenção"),
           L(name + (los ? ", los" : ", te") + " estamos esperando con mucha alegría. «" + D.evento.lema + "»", name + ", estamos esperando você com muita alegria. «" + D.evento.lema + "»"), "inicio");
+      });
+
+      // A la noche (20:00), algo para hacer. Con el de la mañana, son dos avisos por día como máximo.
+      var noche = {
+        5: [L("¿Ya escuchaste a Marco Viteri?", "Já ouviu o Marco Viteri?"), L("Es nuestro invitado especial. Escuchá sus canciones antes de la convención: tocá acá.", "É o nosso convidado especial. Ouça as canções dele antes da convenção: toque aqui."), "musica"],
+        4: [L("Aprendete el coro lema", "Aprenda o coro tema"), "«Transfórmame, Señor, no quiero ser igual…» " + L("Tocá para ver la letra.", "Toque para ver a letra."), "musica"],
+        3: [L("Ya falta poco", "Falta pouco"), D.nacional ? "Miren cómo llegar desde su iglesia al Teatro Cervantes. Toquen acá." : L("Revisá tu llegada, tu hospedaje y quién te recibe. Tocá acá.", "Confira sua chegada, sua hospedagem e quem te recebe. Toque aqui."), "inicio"],
+        2: [L("Escuchá «Que no se apague el fuego»", "Ouça «Que no se apague el fuego»"), L("Una de las canciones de Marco Viteri para la convención. Tocá para escucharla.", "Uma das canções de Marco Viteri para a convenção. Toque para ouvir."), "musica"],
+        1: [L("Mañana es nuestra convención", "Amanhã é a nossa convenção"), L("Repasá el coro lema y descansá. ¡Te esperamos! Dios te bendiga.", "Revise o coro tema e descanse. Esperamos você! Deus te abençoe."), "musica"]
+      };
+      Object.keys(noche).forEach(function (n) {
+        if (+n === 1 && D.evento.fotosAntes) return; // en la versión nacional ese día ya se piden las fotos
+        var d = new Date(st); d.setDate(d.getDate() - n); d.setHours(20, 0, 0, 0);
+        var x = noche[n];
+        add("noche" + n, d, 3 * H, x[0], x[1], x[2]);
       });
     }
 

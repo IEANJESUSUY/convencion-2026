@@ -725,3 +725,13 @@ h2.h { font-family: var(--display); font-weight: 400; font-size: 26px; text-tran
 .mus-verse span { display: block; font-style: normal; font-size: 12.5px; font-weight: 600; margin-top: 4px; color: var(--orange-ink); }
 /* Chat: letra */
 .bot-lyrics { margin-top: 8px; font-size: 14.5px; line-height: 1.65; }
+
+/* Invitación a instalar (si usan la página desde el navegador) */
+.inst-card { display: flex; gap: 14px; align-items: flex-start; background: linear-gradient(135deg, #2A120C, #8E2A1F); color: #fff; border-radius: 20px; padding: 18px; }
+.inst-card .ic { width: 46px; height: 46px; border-radius: 14px; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; }
+.inst-card .ic svg { width: 24px; height: 24px; }
+.inst-card b { display: block; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 20px; line-height: 1.1; }
+.inst-card p { font-size: 14px; line-height: 1.5; opacity: .9; margin-top: 6px; }
+.inst-card .acts { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+.inst-card .btn { min-height: 44px; padding: 0 20px; }
+.inst-card .link { color: #fff; opacity: .8; font-size: 14px; font-weight: 600; text-decoration: underline; background: none; border: 0; }

@@ -444,8 +444,10 @@
     h += '<div class="pad">';
     if (eventOver()) h += blk(thanksHTML());
     else if (now >= new Date(dateObj(D.evento.inicio).getTime() - 864e5)) h += blk(photosHTML());
-    var prep = prepHTML();
-    if (prep) h += blk(prep);
+    // Si lo abren desde el navegador: invitación a instalar la app (se puede posponer 2 días)
+    var inst = installCardHTML();
+    if (inst) h += blk(inst);
+    var prep = prepHTML();    if (prep) h += blk(prep);
     var ahora = ahoraHTML();
     if (ahora) h += blk(ahora);
 
@@ -519,6 +521,13 @@
     return '<button class="row" id="offRow" data-a="offline">' + I.save + '<span class="txt">' + (S.offlineReady && !dl ? T("offRedo") : T("offBtn")) + "<small>" + sub + "</small></span>" + (S.offlineReady && !dl ? '<span class="end" style="color:var(--green)">✓</span>' : "") + "</button>";
   }
   function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+  function installCardHTML() {
+    var movil = installEvt || isIOS() || /Android/i.test(navigator.userAgent);
+    if (isStandalone() || !movil || (store.get("instLater") || 0) > Date.now()) return "";
+    return '<div class="inst-card"><div class="ic">' + I.device + '</div><div class="tx"><b>' + LT("Instalá la app en tu celular", "Instale o app no seu celular") + "</b><p>" +
+      LT("Te recomendamos instalarla para vivir mejor la convención: te llegan los avisos y funciona sin internet. Son pasos simples.", "Recomendamos instalar para viver melhor a convenção: você recebe os avisos e funciona sem internet. São passos simples.") +
+      '</p><div class="acts"><button class="btn btn-primary press" data-a="install">' + LT("Instalar", "Instalar") + '</button><button class="link" data-a="instLater">' + LT("Ahora no", "Agora não") + "</button></div></div></div>";
+  }
   function isStandalone() { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
   function installRow() {
     if (isStandalone() || (!installEvt && !isIOS())) return "";
@@ -1394,7 +1403,7 @@
     if (!("caches" in window)) return toast("Este navegador no permite guardar sin internet.");
     if (!navigator.onLine) return toast(T("offline"));
     S.dl = { done: 0, total: SHELL.length }; refreshOff();
-    caches.open("nac-shell-v10").then(function (shellC) {
+    caches.open("nac-shell-v11").then(function (shellC) {
       function step() { S.dl.done++; refreshOff(); }
       return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "reload" }).then(function (r) { if (r.ok) return shellC.put(u, r); }).catch(function () {}).then(step); }));
     }).then(function () {
@@ -1472,6 +1481,7 @@
       case "tour": startTour(); break;
       case "offline": saveOffline(); break;
       case "install": doInstall(); break;
+      case "instLater": store.set("instLater", Date.now() + 2 * 864e5); render(); break;
       case "share": shareInvite(); break;
       case "pviewGo": closeModal(); S.prevTab = S.tab; S.tab = "programa"; S.progView = v; render(); break;
       case "waCons": openCons(); break;
@@ -1520,6 +1530,7 @@
   // Al tocar un aviso con el portal ya abierto: ir a la sección del aviso
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) {
     var ir = e.data && e.data.ir;
+    if (ir === "musica" && S.view === "app") { S.prevTab = S.tab; S.tab = "programa"; S.progView = "musica"; render(); return; }
     if (ir && S.view === "app" && TAB_ORDER.indexOf(ir) >= 0) { S.prevTab = S.tab; S.tab = ir; S.day = null; render(); }
   });
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvt = e; if (S.view === "app" && (S.tab === "inicio" || S.tab === "perfil")) render(); });
@@ -1561,6 +1572,7 @@
   if (saved && byId(D.iglesias, saved)) { S.personId = saved; S.lang = "es"; } else if (saved) store.del("person");
   // Al abrir el portal desde un aviso (#ir=programa): mostrar esa sección
   var irM = /[#&]ir=(\w+)/.exec(location.hash);
+  if (irM && irM[1] === "musica") { S.tab = "programa"; S.progView = "musica"; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   if (irM && TAB_ORDER.indexOf(irM[1]) >= 0) { S.tab = irM[1]; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   setTimeout(notifyCheck, 2500);
   // Planilla en línea: si hay cambios, se redibuja con los datos nuevos

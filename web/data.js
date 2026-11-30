@@ -8,7 +8,7 @@
    Mientras "demo" sea true, WhatsApp y llamar NO abren números reales.
    ===================================================================== */
 window.DATA = {
-  demo: true,
+  demo: false, // los botones de WhatsApp y llamar abren los números reales
   // Planilla en línea (Google Sheets). Vacío = usa los datos de este archivo. Ver hoja.js y LEEME.md
   hoja: { id: "" },
   // Base de datos en línea (Supabase). La clave es la pública: los datos privados los protegen las reglas de la base.
