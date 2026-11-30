@@ -115,9 +115,11 @@
       if (alo.length) D.alojamientos = alo;
       if (x.grupos) {
         D.personas = x.grupos.map(function (g) {
-          if (x.mio && x.mio.grupo && x.mio.grupo.id === g.id) return mapGrupo(x.mio.grupo);
-          // sin código: solo el nombre (para elegirlo en la lista)
-          return { id: g.id, pais: g.pais, nombre: g.nombre, rango: g.rango, alojamiento: "hotel", habitacion: "", pin: "db", bloqueado: true };
+          if (x.mio && x.mio.grupo && x.mio.grupo.id === g.id) { var mg = mapGrupo(x.mio.grupo); if (g.mini) mg.mini = g.mini; return mg; }
+          // sin código: solo el nombre y la fotito (para elegirlo en la lista)
+          var o = { id: g.id, pais: g.pais, nombre: g.nombre, rango: g.rango, alojamiento: "hotel", habitacion: "", pin: "db", bloqueado: true };
+          if (g.mini) o.mini = g.mini;
+          return o;
         });
       } else if (x.mio && x.mio.grupo) D.personas = [mapGrupo(x.mio.grupo)]; // primera visita con link: todavía no bajó la lista
       if (x.mio && x.mio.grupo && !D.personas.some(function (p) { return p.id === x.mio.grupo.id; })) D.personas.push(mapGrupo(x.mio.grupo));

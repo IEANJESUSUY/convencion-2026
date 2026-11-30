@@ -811,3 +811,18 @@ h2.h { font-family: var(--display); font-weight: 400; font-size: 26px; text-tran
 .apoyo-in h2 { font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.05; text-transform: uppercase; margin-top: 4px; }
 .apoyo-in p { color: var(--muted); font-size: 14.5px; line-height: 1.5; margin-top: 8px; }
 .apoyo .apoyo-row { margin-top: 6px; }
+
+/* ===================== Elegir idioma (Brasil) ===================== */
+.modal-bg:has(.lang-pop) { align-items: center; justify-content: center; padding: 24px; }
+.modal.lang-pop { max-width: 360px; border-radius: 22px; padding: 26px 22px 22px; text-align: center; animation: pop .34s var(--ease) both; }
+.modal.lang-pop::before { display: none; }
+.lang-pop h3 { font-size: 32px; }
+.lang-opts { display: grid; gap: 10px; margin-top: 18px; }
+.lang-opt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px; border-radius: 16px; background: var(--sand); border: 2px solid transparent; transition: border-color .15s, transform .15s; }
+.lang-opt b { font-family: var(--display); font-weight: 400; font-size: 26px; text-transform: uppercase; color: var(--ink); }
+.lang-opt span { font-size: 13.5px; color: var(--muted); }
+.lang-opt:first-child { background: var(--maroon); }
+.lang-opt:first-child b { color: #fff; }
+.lang-opt:first-child span { color: var(--amber); }
+.lang-opt:active { transform: scale(.97); border-color: var(--orange); }
+.profile-btn .avatar.av-foto { overflow: hidden; }

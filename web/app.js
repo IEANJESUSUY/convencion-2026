@@ -221,7 +221,7 @@
   function avColor(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return AV[h % AV.length]; }
   function avatar(id, name) { return '<div class="avatar" style="background:' + avColor(id) + '">' + esc(initials(name)) + "</div>"; }
   // La foto del grupo (si la mandaron) en lugar de las iniciales
-  function miAvatar(p) { return p.foto ? '<div class="avatar av-foto"><img src="' + p.foto + '" alt=""></div>' : avatar(p.id, p.nombre); }
+  function miAvatar(p) { var src = p.mini || p.foto; return src ? '<div class="avatar av-foto"><img src="' + src + '" alt=""></div>' : avatar(p.id, p.nombre); }
   function locale() { return S.lang === "pt" ? "pt-BR" : "es-UY"; }
   function timed(h) { return /^\d{1,2}:\d{2}$/.test(h || ""); }
   function dateObj(f, h) { var hm = timed(h) ? h : "00:00"; if (hm.length === 4) hm = "0" + hm; return new Date(f + "T" + hm + ":00"); }
@@ -301,7 +301,7 @@
       '<div class="who rise" style="--i:0"><div class="flag">' + flag(c.id) + "</div><h1>" + esc(c.nombre) + "</h1></div>" +
       '<p class="sub rise" style="--i:1">' + T("tapName") + '</p><div class="profiles">';
     list.forEach(function (p, i) {
-      h += '<button class="profile-btn pop" style="--i:' + (i + 2) + '" data-a="person" data-v="' + p.id + '">' + avatar(p.id, p.nombre) + "<b>" + esc(p.nombre) + "</b><small>" + esc(p.rango) + "</small></button>";
+      h += '<button class="profile-btn pop" style="--i:' + (i + 2) + '" data-a="person" data-v="' + p.id + '">' + miAvatar(p) + "<b>" + esc(p.nombre) + "</b><small>" + esc(p.rango) + "</small></button>";
     });
     return h + "</div></div></div>";
   }
@@ -313,7 +313,7 @@
     keys += '<span></span><button class="key" data-a="key" data-v="0">0</button><button class="key word" data-a="keydel">' + T("del") + "</button>";
     return '<div class="screen dark"><div class="intro">' +
       '<button class="back press" data-a="go" data-v="names">' + I.back + T("back") + "</button>" +
-      '<div class="pin">' + avatar(p.id, p.nombre) + '<div class="pin-name">' + esc(p.nombre) + '</div><div class="pin-hint">' + T("enterPin") + "</div>" +
+      '<div class="pin">' + miAvatar(p) + '<div class="pin-name">' + esc(p.nombre) + '</div><div class="pin-hint">' + T("enterPin") + "</div>" +
       '<div class="dots' + (S.pinError ? " shake" : "") + '">' + dots + '</div><div class="pin-error" role="alert">' + (S.pinError ? T("wrongPin") : "") + "</div>" +
       '<div class="keypad">' + keys + "</div>" + (D.demo && !window.DB_ON ? '<div class="demo">' + T("demoPin") + "</div>" : "") + "</div></div></div>";
   }
@@ -371,13 +371,21 @@
   var AEREA = "img/montevideo-aerea.jpg";
   function vTutorial() {
     var s = "", dots = "", p = person(), a = p && aloj(p.alojamiento), enHotel = !a || a.id === "hotel";
-    T("tut").map(function (sl, i) {
+    var slides = T("tut").map(function (sl, i) {
       if (enHotel) return sl;
       // no duermen en el hotel: que no parezca que sí
       if (i === 0) return [a.foto || AEREA, sl[1], LT("En Inicio ves dónde te hospedás, quién te recibe cuando llegás y a quién escribirle.", "No Início você vê onde vai se hospedar, quem te recebe na chegada e com quem falar.")];
       if (i === 2) return [sl[0], sl[1], LT("Tu hospedaje, el teatro, lugares para conocer, shoppings y hospitales, con el tiempo para llegar. «Cómo llegar» abre Google Maps.", "Sua hospedagem, o teatro, lugares para conhecer, shoppings e hospitais, com o tempo para chegar. «Como chegar» abre o Google Maps.")];
       return sl;
-    }).forEach(function (sl, i) {
+    });
+    // Familias con bebé: después de «Siempre acompañado», la hermana que las acompaña
+    if (p && p.apoyo) {
+      var ap = p.apoyo, nom = S.lang === "pt" ? ap.nombre.replace(/^Hna\./, "Irmã") : ap.nombre;
+      slides.splice(4, 0, [ap.foto || "img/familia.jpg", LT("Con ustedes y su bebé", "Com vocês e o seu bebê"),
+        LT("Nos encanta que vengan con su niña. " + nom + ", esposa de nuestro misionero, va a estar siempre a su disposición para lo que necesiten. En Inicio van a encontrar una tarjeta con su número directo.",
+          "Ficamos muito felizes que venham com a sua filhinha. " + nom + ", esposa do nosso missionário, vai estar sempre à disposição para o que precisarem. No Início vocês vão encontrar um cartão com o número direto dela.")]);
+    }
+    slides.forEach(function (sl, i) {
       s += '<section class="tut-slide' + (i === 0 ? " seen" : "") + '"><div class="tut-photo"><img class="tut-bg" src="' + sl[0] + '" alt=""><img class="tut-img" src="' + sl[0] + '" alt=""></div><div class="tut-text"><h2>' + esc(sl[1]) + "</h2><p>" + esc(sl[2]) + "</p></div></section>";
       dots += '<i class="' + (i === 0 ? "on" : "") + '"></i>';
     });
@@ -407,7 +415,7 @@
     var dir = prev < 0 || prev === idx ? "tab-in" : (idx > prev ? "tab-in-r" : "tab-in-l");
     var tabs = [["inicio", I.home, T("tInicio")], ["mapa", I.map, T("tMapa")], ["programa", I.cal, T("tPrograma")], ["contactos", I.chat, T("tContactos")], ["perfil", I.user, T("tPerfil")]];
     return '<div class="screen">' +
-      '<header class="topbar">' + (p.foto ? '<button class="tb-foto" data-a="tab" data-v="perfil" aria-label="' + esc(T("profile")) + '"><img src="' + p.foto + '" alt=""><span class="flag">' + flag(p.pais) + "</span></button>" : '<div class="flag">' + flag(p.pais) + "</div>") + "<h1>" + esc(title) + "</h1>" +
+      '<header class="topbar">' + (p.foto || p.mini ? '<button class="tb-foto" data-a="tab" data-v="perfil" aria-label="' + esc(T("profile")) + '"><img src="' + (p.mini || p.foto) + '" alt=""><span class="flag">' + flag(p.pais) + "</span></button>" : '<div class="flag">' + flag(p.pais) + "</div>") + "<h1>" + esc(title) + "</h1>" +
       (S.fakeNow ? '<button class="sim-pill" data-a="sim">' + esc(simLabel()) + "</button>" : '<span class="net ' + (S.online ? "" : "off") + '" id="net"><i></i>' + (S.online ? T("online") : T("offline")) + "</span>") + "</header>" +
       '<main class="content ' + (S.tab === "mapa" ? "map-mode" : dir) + '" id="content">' + body + "</main>" +
       '<button class="chat-fab' + (S.tab === "mapa" ? " on-map" : "") + '" data-a="chat" aria-label="' + LT("Asistente: preguntá lo que quieras", "Assistente: pergunte o que quiser") + '">' + I.chat + '<span class="chat-fab-label">' + LT("¿Dudas?", "Dúvidas?") + "</span></button>" +
@@ -543,6 +551,19 @@
       LT("Instalala en tu celular para vivir mejor la convención: te llegan los avisos y funciona sin internet.", "Instale no seu celular para viver melhor a convenção: você recebe os avisos e funciona sem internet.") +
       '</p><button class="btn btn-primary press" data-a="install">' + LT("Instalar la app", "Instalar o app") + "</button></div>";
     bg.addEventListener("click", function (e) { if (e.target === bg) { store.set("instLater", Date.now() + 864e5); closeModal(); } });
+    $app.appendChild(bg);
+  }
+
+  /* Elegir idioma (Brasil): español o portugués */
+  var langThen = null;
+  function langPick(then) {
+    closeModal(); langThen = then || null;
+    var bg = document.createElement("div");
+    bg.className = "modal-bg"; bg.id = "modal";
+    bg.innerHTML = '<div class="modal lang-pop" role="dialog" aria-modal="true" aria-labelledby="langT"><h3 id="langT">Idioma</h3>' +
+      "<p>¿En qué idioma querés ver la aplicación?<br>Em qual idioma você quer ver o aplicativo?</p>" +
+      '<div class="lang-opts"><button class="lang-opt press" data-a="langPick" data-v="pt"><b>Português</b><span>Ver em português</span></button>' +
+      '<button class="lang-opt press" data-a="langPick" data-v="es"><b>Español</b><span>Ver en español</span></button></div></div>';
     $app.appendChild(bg);
   }
 
@@ -1536,7 +1557,12 @@
     var a = el.getAttribute("data-a"), v = el.getAttribute("data-v");
     switch (a) {
       case "splashGo": afterSplash(); break;
-      case "flag": S.country = v; S.lang = store.get("lang") || country(v).lang; S.view = "names"; render(); break;
+      case "flag":
+        S.country = v;
+        // Brasil: que elijan el idioma apenas tocan la bandera
+        if (country(v).lang === "pt") { langPick(function () { S.view = "names"; render(); }); break; }
+        S.lang = store.get("lang") || country(v).lang; S.view = "names"; render(); break;
+      case "langPick": S.lang = v; store.set("lang", v); closeModal(); var lf = langThen; langThen = null; if (lf) lf(); else render(); if (typeof syncNotifMeta === "function") syncNotifMeta(); break;
       case "go": S.view = v; S.pin = ""; S.pinError = false; if (v === "flags") S.lang = "es"; render(); break;
       case "person": var pp = byId(D.personas, v); if (pp && !pp.pin) { login(v); break; } S.personId = v; S.pin = ""; S.view = "pin"; render(); break;
       case "key": pressKey(v); break;
@@ -1719,7 +1745,10 @@
     var lk = window.DB_LINK;
     DB_LOGIN(lk.id, lk.c).then(function (r) {
       var gp = r && byId(D.personas, lk.id);
-      if (gp) { S.country = gp.pais; S.lang = store.get("lang") || country(gp.pais).lang; session.set("splashSeen", true); login(lk.id); }
+      if (gp) {
+        S.country = gp.pais; S.lang = store.get("lang") || country(gp.pais).lang; session.set("splashSeen", true); login(lk.id);
+        if (country(gp.pais).lang === "pt" && !store.get("lang")) setTimeout(function () { langPick(); }, 700);
+      }
       else if (r === false) toast(LT("Ese link ya no es válido. Elegí tu nombre y poné tu código.", "Esse link não é mais válido. Escolha seu nome e digite seu código."));
     });
   }
