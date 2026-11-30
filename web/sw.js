@@ -4,7 +4,7 @@
    - Avisos: ver notif.js. */
 importScripts("preparacion.js", "notif.js");
 
-var SHELL = "conv-shell-v17";
+var SHELL = "conv-shell-v18";
 var TILES = "conv-tiles-v2"; // v2: se descarta lo guardado antes (incluÃ­a imÃ¡genes de "Access blocked")
 var META = "conv-meta";      // persona, idioma y avisos ya mostrados
 var FILES = ["./", "index.html", "styles.css", "fonts.css", "app.js", "data.js", "musica.js", "preparacion.js", "db.js", "notif.js", "manifest.webmanifest", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",

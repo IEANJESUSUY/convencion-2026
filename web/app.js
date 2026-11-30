@@ -220,6 +220,8 @@
   var AV = ["#8E2A1F", "#B4511A", "#2F6B55", "#3D5A80", "#6B4423", "#7A2E4A", "#2B7A8C", "#A0661F"];
   function avColor(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return AV[h % AV.length]; }
   function avatar(id, name) { return '<div class="avatar" style="background:' + avColor(id) + '">' + esc(initials(name)) + "</div>"; }
+  // La foto del grupo (si la mandaron) en lugar de las iniciales
+  function miAvatar(p) { return p.foto ? '<div class="avatar av-foto"><img src="' + p.foto + '" alt=""></div>' : avatar(p.id, p.nombre); }
   function locale() { return S.lang === "pt" ? "pt-BR" : "es-UY"; }
   function timed(h) { return /^\d{1,2}:\d{2}$/.test(h || ""); }
   function dateObj(f, h) { var hm = timed(h) ? h : "00:00"; if (hm.length === 4) hm = "0" + hm; return new Date(f + "T" + hm + ":00"); }
@@ -405,7 +407,7 @@
     var dir = prev < 0 || prev === idx ? "tab-in" : (idx > prev ? "tab-in-r" : "tab-in-l");
     var tabs = [["inicio", I.home, T("tInicio")], ["mapa", I.map, T("tMapa")], ["programa", I.cal, T("tPrograma")], ["contactos", I.chat, T("tContactos")], ["perfil", I.user, T("tPerfil")]];
     return '<div class="screen">' +
-      '<header class="topbar"><div class="flag">' + flag(p.pais) + "</div><h1>" + esc(title) + "</h1>" +
+      '<header class="topbar">' + (p.foto ? '<button class="tb-foto" data-a="tab" data-v="perfil" aria-label="' + esc(T("profile")) + '"><img src="' + p.foto + '" alt=""><span class="flag">' + flag(p.pais) + "</span></button>" : '<div class="flag">' + flag(p.pais) + "</div>") + "<h1>" + esc(title) + "</h1>" +
       (S.fakeNow ? '<button class="sim-pill" data-a="sim">' + esc(simLabel()) + "</button>" : '<span class="net ' + (S.online ? "" : "off") + '" id="net"><i></i>' + (S.online ? T("online") : T("offline")) + "</span>") + "</header>" +
       '<main class="content ' + (S.tab === "mapa" ? "map-mode" : dir) + '" id="content">' + body + "</main>" +
       '<button class="chat-fab' + (S.tab === "mapa" ? " on-map" : "") + '" data-a="chat" aria-label="' + LT("Asistente: preguntá lo que quieras", "Assistente: pergunte o que quiser") + '">' + I.chat + '<span class="chat-fab-label">' + LT("¿Dudas?", "Dúvidas?") + "</span></button>" +
@@ -476,6 +478,16 @@
         '<div class="panel">' + (ll ? '<figure class="arrive-photo"><img src="' + ll.foto + '" alt="' + esc(ll.texto) + '"><figcaption>' + esc(ll.texto) + "</figcaption></figure>" : "") +
         '<div class="arrive"><div class="big">' + esc(fmt(p.llegada.fecha, { weekday: "short", day: "numeric", month: "short" })) + (p.llegada.hora ? " · <em>" + esc(p.llegada.hora) + "</em>" : "") + "</div><p>" + esc([p.llegada.numero, p.llegada.punto].filter(Boolean).join(" · ")) + "</p></div>" +
         personRow(contact(p.transporte), T("receives")) + personRow(contact(p.chofer), LT("También te acompaña", "Também acompanha você")) + "</div>");
+    }
+    // Familias que vienen con un bebé: una palabra de bienvenida y a quién pedir ayuda
+    if (p.apoyo) {
+      var ap = p.apoyo;
+      h += blk('<section class="apoyo">' + (ap.foto ? '<figure><img src="' + ap.foto + '" alt="' + esc(p.nombre) + '"></figure>' : "") +
+        '<div class="apoyo-in"><small>' + LT("Con mucho cariño", "Com muito carinho") + "</small><h2>" + LT("¡Qué alegría que vengan con su bebé!", "Que alegria que venham com o seu bebê!") + "</h2><p>" +
+        LT("Nos encanta que hayan venido con su niña. Vamos a estar atentos a lo que necesiten durante toda la convención. Si necesitan ayuda personal con la bebé o cualquier cosa, escríbanle a nuestra hermana:",
+          "Ficamos muito felizes que vieram com a sua filhinha. Vamos estar atentos ao que precisarem durante toda a convenção. Se precisarem de ajuda pessoal com a bebê ou qualquer coisa, escrevam para a nossa irmã:") + "</p></div>" +
+        '<div class="person apoyo-row"><div class="avatar" style="background:' + avColor("apoyo") + '">' + esc(initials(ap.nombre.replace(/^Hna\.\s*/, ""))) + '</div><div class="person-info"><small>' + LT("Ayuda personal · maternidad", "Ajuda pessoal · maternidade") + "</small><b>" + esc(ap.nombre) + "</b><span>" + esc(LT(ap.rol || "", ap.rol_pt || ap.rol || "")) + "</span></div>" +
+        '<button class="ibtn wa" aria-label="WhatsApp ' + esc(ap.nombre) + '" data-a="waApoyo">' + I.wa + '</button><button class="ibtn call" aria-label="' + LT("Llamar", "Ligar") + '" data-a="callApoyo">' + I.phone + "</button></div></section>");
     }
 
     var nx = ahora ? null : nextItem();
@@ -914,7 +926,7 @@
   function tPerfil() {
     var p = person(), a = aloj(p.alojamiento), c = country(p.pais);
     function row(icon, k, v) { return '<div class="row">' + icon + '<span class="txt"><small style="margin:0 0 1px">' + esc(k) + "</small>" + esc(v) + "</span></div>"; }
-    var h = '<div class="me-top">' + avatar(p.id, p.nombre) + "<div><h2>" + esc(p.nombre) + '</h2><p><span class="flag">' + flag(p.pais) + "</span>" + esc(c.nombre) + " · " + esc(p.rango) + "</p></div></div>";
+    var h = (p.foto ? '<figure class="fam-foto"><img src="' + p.foto + '" alt="' + esc(p.nombre) + '"></figure>' : "") + '<div class="me-top">' + miAvatar(p) + "<div><h2>" + esc(p.nombre) + '</h2><p><span class="flag">' + flag(p.pais) + "</span>" + esc(c.nombre) + " · " + esc(p.rango) + "</p></div></div>";
     h += '<div class="pad"><h2 class="h">' + T("myData") + '</h2><div class="rows">' +
       row(I.bed, T("lodging"), a.nombre + (hasRoom(p) ? " · " + p.habitacion : "")) + (p.comparte && p.comparte !== "—" ? row(I.user, T("shares"), p.comparte) : "") + (p.whatsapp ? row(I.phone, T("phone"), p.whatsapp) : "") +
       (p.obs ? row(I.book, T("notes"), p.obs) : "") + "</div>";
@@ -1575,6 +1587,8 @@
       case "locate": locate(); break;
       case "day": S.day = v; render(); break;
       case "wa": openWa(v); break;
+      case "waApoyo": var apo = person().apoyo; if (apo) window.open("https://wa.me/" + digits(apo.whatsapp) + "?text=" + encodeURIComponent(LT("Hola, " + apo.nombre + ", Dios le bendiga. Soy de la " + person().nombre + " (" + country(person().pais).nombre + "). ", "Olá, " + apo.nombre.replace(/^Hna\./, "Irmã") + ", Deus te abençoe. Sou da " + person().nombre + " (" + country(person().pais).nombre + "). ")), "_blank"); break;
+      case "callApoyo": var apc = person().apoyo; if (apc) location.href = "tel:+" + digits(apc.whatsapp); break;
       case "call": call(v); break;
       case "sos": location.href = "tel:" + D.evento.emergencias; break;
       case "wifi": showWifi(); break;

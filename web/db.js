@@ -47,6 +47,8 @@
   function mapGrupo(g) {
     var p = { id: g.id, pais: g.pais, nombre: g.nombre, rango: g.rango, whatsapp: g.whatsapp || "", alojamiento: g.alojamiento || "hotel",
       habitacion: g.habitacion || "", comparte: g.comparte || "", transporte: g.transporte || "", chofer: g.chofer || "", obs: g.obs || "", pin: "db" };
+    if (g.foto) p.foto = g.foto;
+    if (g.apoyo && g.apoyo.whatsapp) p.apoyo = g.apoyo;
     if (g.llegada_fecha) p.llegada = { medio: g.llegada_medio || "", fecha: g.llegada_fecha, hora: g.llegada_hora || "", numero: g.llegada_numero || "", punto: g.llegada_punto || "" };
     return p;
   }
