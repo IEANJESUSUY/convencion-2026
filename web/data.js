@@ -118,7 +118,7 @@ window.DATA = {
   lugares: [
     { id: "teatro", cat: "convencion", nombre: "Teatro Cervantes", desc: "La sede de la convención: el antiguo Teatro Cervantes, restaurado, dentro del hotel. Entrada independiente por calle Soriano. 400 lugares.", lat: -34.9083342, lng: -56.1975172, enHotel: true, foto: "img/teatro.jpg" },
 
-    { id: "curva", cat: "iglesia", nombre: "Iglesia Curva de Maroñas", desc: "IEANJESÚS Montevideo. Acá se sirven comidas de la convención. Calle Roma 5064, entre Belloni y Camino Maldonado.", lat: -34.854865, lng: -56.133439, t: "20 min en auto", foto: "img/curva.jpg", fotos: ["img/curva.jpg", "img/curva-grupo.jpg"] },
+    { id: "curva", cat: "iglesia", nombre: "Iglesia Curva de Maroñas", desc: "IEANJESÚS Montevideo. Acá se sirven comidas de la convención. Calle Roma 5064, entre Belloni y Camino Maldonado.", lat: -34.857037, lng: -56.126, t: "20 min en auto", foto: "img/curva.jpg", fotos: ["img/curva.jpg", "img/curva-grupo.jpg"] },
     { id: "cerroiglesia", cat: "iglesia", nombre: "Iglesia El Cerro", desc: "IEANJESÚS El Cerro. Acá se sirven comidas de la convención. San Fuentes y Los Helechos, Cerro.", lat: -34.875620, lng: -56.280926, t: "25 min en auto", foto: "img/cerro.jpg" },
 
     { id: "aeropuerto", cat: "llegada", nombre: "Aeropuerto de Carrasco", desc: "Llegada y salida de vuelos.", lat: -34.8384, lng: -56.0308, t: "35 min en auto", foto: "img/aeropuerto.jpg" },

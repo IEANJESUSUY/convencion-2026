@@ -94,7 +94,7 @@ window.DATA = {
       foto: "img/iglesias/salto.jpg", fotoPos: "50% 88%" },
     { id: "curva", nombre: "Curva de Maroñas", saludo: "Hermanos de Curva de Maroñas", depto: "Montevideo",
       pastor: "Pr. Jorge Cevallos", pastorTel: "+598 93 659 047",
-      direccion: "Roma 5064, entre Av. Belloni y Camino Maldonado, Montevideo", lat: -34.854865, lng: -56.133439, exacta: true,
+      direccion: "Roma 5064, entre Av. Belloni y Camino Maldonado, Montevideo", lat: -34.857037, lng: -56.126, exacta: true,
       facebook: "https://www.facebook.com/profile.php?id=100064568956981",
       foto: "img/iglesias/curva.jpg", fotoPos: "50% 55%" },
     { id: "elcerro", nombre: "El Cerro", saludo: "Hermanos de El Cerro", depto: "Montevideo",
