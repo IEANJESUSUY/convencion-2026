@@ -1687,6 +1687,8 @@
   });
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvt = e; if (S.view === "app" && (S.tab === "inicio" || S.tab === "perfil")) render(); });
   if ("serviceWorker" in navigator && location.protocol !== "file:") window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  // Cuando llega una versión nueva de la app, recargar una vez para que se vea al instante
+  if ("serviceWorker" in navigator && navigator.serviceWorker.controller) { var swRecargo = false; navigator.serviceWorker.addEventListener("controllerchange", function () { if (swRecargo) return; swRecargo = true; location.reload(); }); }
 
   /* ---------------- Arranque ---------------- */
   // Enlace secreto para probar como alguien nuevo: index.html#desde-cero

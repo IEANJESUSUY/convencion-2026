@@ -1,10 +1,10 @@
-﻿/* Service worker de la versiÃ³n nacional (alcance: /nacional/).
+/* Service worker de la versiÃ³n nacional (alcance: /nacional/).
    Igual que el de delegaciones: archivos con internet primero, mapa guardado, avisos (../notif.js). */
 self.NOTIF_CACHE = "nac-meta";
 self.NOTIF_ICON = "../icons/icon-192.png";
 importScripts("../preparacion.js", "../notif.js");
 
-var SHELL = "nac-shell-v14";
+var SHELL = "nac-shell-v15";
 var TILES = "conv-tiles-v2"; // el mapa se comparte con el portal de delegaciones
 var FILES = ["./", "index.html", "nacional.css", "app.js", "data.js", "manifest.webmanifest",
   "../styles.css", "../fonts.css", "../musica.js", "../preparacion.js", "../db.js", "../notif.js", "../vendor/leaflet/leaflet.js", "../vendor/leaflet/leaflet.css",
@@ -14,7 +14,7 @@ var FILES = ["./", "index.html", "nacional.css", "app.js", "data.js", "manifest.
   "../img/logo.png", "../img/artigas.jpg", "../img/culto4.jpg", "../img/culto2.jpg", "../img/salon.jpg", "../img/teatro.jpg", "../img/familia.jpg", "../img/aplauso.jpg"];
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(SHELL).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(SHELL).then(function (c) { return c.addAll(FILES.map(function (u) { return new Request(u, { cache: "reload" }); })); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
