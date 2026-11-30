@@ -66,7 +66,10 @@
     if (aj.modo_prueba !== undefined && aj.modo_prueba !== "") D.demo = si(aj.modo_prueba);
 
     if (x.programa && x.programa.length) {
-      D.programa = x.programa.filter(function (r) { return forApp(r.app); }).map(function (r) {
+      // «quienes»: todos · hotel (solo los que duermen en el hotel) · fuera (solo los que no)
+      var aloMio = x.mio && x.mio.grupo ? (x.mio.grupo.alojamiento || "hotel") : null;
+      var paraMi = function (q) { if (!q || q === "todos") return true; if (!aloMio) return false; return q === "hotel" ? aloMio === "hotel" : aloMio !== "hotel"; };
+      D.programa = x.programa.filter(function (r) { return forApp(r.app) && paraMi(r.quienes); }).map(function (r) {
         var it = { id: r.id, fecha: r.fecha, hora: r.hora, tipo: r.tipo, titulo: r.titulo, lugar: r.lugar || "" };
         if (r.fin) it.fin = r.fin;
         if (r.equipo) it.equipo = r.equipo;

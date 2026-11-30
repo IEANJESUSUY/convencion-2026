@@ -239,11 +239,12 @@
   // persona con sus datos completos (con la base, solo después de poner su código)
   function full(id) { var p = byId(D.personas, id); return !!p && !p.bloqueado; }
   function hasRoom(p) { return p.habitacion && p.habitacion !== "—"; }
-  function inMyBase(pl) { var b = myBase(); return pl.id === b.id || (pl.enHotel && b.id === "hotel"); }
+  // está en su hospedaje (el teatro cuenta solo para los que duermen en el hotel)
+  function inMyBase(pl) { var a = person() && aloj(person().alojamiento), id = a ? a.id : "hotel"; return pl.id === id || (pl.enHotel && id === "hotel"); }
   function distText(km) { return km < 1 ? Math.round(km * 100) * 10 + " m" : km.toFixed(km < 10 ? 1 : 0).replace(".", ",") + " km"; }
   function timeText(pl) {
     var base = myBase();
-    if (inMyBase(pl)) return T("inHotel");
+    if (inMyBase(pl)) return base.id === "hotel" ? T("inHotel") : LT("Tu hospedaje", "Sua hospedagem");
     var tr = function (s) { return S.lang === "pt" ? s.replace("a pie", "a pé").replace("en auto", "de carro") : s; };
     if (pl.t && base.id === "hotel") return tr(pl.t);
     var km = haversine(base, pl) * 1.3;
@@ -623,10 +624,9 @@
 
   /* ----- Mapa ----- */
   function mapPlaces() {
-    var p = person(), list = D.lugares.slice(), mine = myBase(), hotel = place("hotel");
-    mine = place(mine.id);
-    if (hotel.id !== mine.id) list.unshift(hotel);
-    list.unshift(mine);
+    // solo su propio hospedaje: a quien no duerme en el hotel, el hotel no le aparece como hospedaje
+    var p = person(), list = D.lugares.slice(), a = p && aloj(p.alojamiento);
+    if (a && !a.sinZona) list.unshift(place(a.id));
     return list;
   }
   function filtered() {
@@ -1438,7 +1438,7 @@
     if (!("caches" in window)) return toast("Este navegador no permite guardar sin internet.");
     if (!navigator.onLine) return toast(T("offline"));
     S.dl = { done: 0, total: SHELL.length }; refreshOff();
-    caches.open("conv-shell-v12").then(function (shellC) {
+    caches.open("conv-shell-v13").then(function (shellC) {
       function step() { S.dl.done++; refreshOff(); }
       return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "reload" }).then(function (r) { if (r.ok) return shellC.put(u, r); }).catch(function () {}).then(step); }));
     }).then(function () {

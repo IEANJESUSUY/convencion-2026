@@ -15,6 +15,7 @@
 
   var PAISES = [["br", "🇧🇷 Brasil"], ["ar", "🇦🇷 Argentina"], ["co", "🇨🇴 Colombia"], ["ec", "🇪🇨 Ecuador"], ["cl", "🇨🇱 Chile"], ["us", "🇺🇸 Estados Unidos"]];
   var APPS = [["ambas", "Las dos apps"], ["delegaciones", "Solo delegaciones"], ["nacional", "Solo iglesias de Uruguay"]];
+  var QUIENES = [["todos", "Todos"], ["hotel", "Solo los que duermen en el hotel"], ["fuera", "Solo los que NO duermen en el hotel"]];
   var TIPOS_P = [["culto", "Culto"], ["comida", "Comida"], ["traslado", "Traslado"], ["general", "Otra actividad"]];
   var TIPOS_A = [["aviso", "Aviso"], ["horario", "Cambio de horario"], ["urgente", "Importante"], ["perdido", "Objeto perdido"], ["encontrado", "Objeto encontrado"]];
   var TIPOS_N = [["nota", "Nota"], ["observacion", "Observación"], ["recomendacion", "Recomendación"], ["problema", "Problema"]];
@@ -69,9 +70,10 @@
         { k: "nota", l: "Descripción", type: "textarea", help: "lo que ven los hermanos" },
         { k: "equipo", l: "Quién lo dirige" },
         { k: "lugar", l: "Dónde", type: "select", opts: LUGARES, half: true }, { k: "app", l: "Lo ven", type: "select", opts: APPS, half: true },
+        { k: "quienes", l: "Para quién (delegaciones)", type: "select", opts: QUIENES, help: "ej: el desayuno del domingo es distinto para los del hotel" },
         { k: "destacado", l: "Destacado (culto de apertura o clausura)", type: "bool" }
       ],
-      defaults: { tipo: "culto", app: "ambas", fecha: "2026-12-05", lugar: "teatro" },
+      defaults: { tipo: "culto", app: "ambas", fecha: "2026-12-05", lugar: "teatro", quienes: "todos" },
       group: function (r) { return r.fecha; }, groupLabel: dia,
       sort: function (rows) { return ordenarDia(rows); },
       cols: [
@@ -79,7 +81,7 @@
         { l: "Actividad", c: "main", v: function (r) { return "<b>" + esc(r.titulo) + "</b>" + (r.nota ? '<span class="sub">' + esc(r.nota.slice(0, 120)) + (r.nota.length > 120 ? "…" : "") + "</span>" : ""); } },
         { l: "Tipo", v: function (r) { return '<span class="chip ' + (r.tipo === "culto" ? "o" : "") + '">' + esc(lab(TIPOS_P, r.tipo)) + "</span>"; } },
         { l: "Dónde", v: function (r) { return esc(lab(LUGARES, r.lugar)); } },
-        { l: "Lo ven", v: function (r) { return esc(lab(APPS, r.app)); } }
+        { l: "Lo ven", v: function (r) { return esc(lab(APPS, r.app)) + (r.quienes && r.quienes !== "todos" ? '<span class="sub"><span class="chip o">' + (r.quienes === "hotel" ? "Solo hotel" : "No hotel") + "</span></span>" : ""); } }
       ]
     },
     avisos: {
