@@ -28,7 +28,7 @@
     es: {
       start: "Empecemos", whereFrom: "¿De dónde venís?", people1: "persona", people: "personas",
       tapName: "Tocá tu nombre para entrar.", back: "Volver",
-      enterPin: "Ingresá tu PIN de 4 números", wrongPin: "Ese PIN no es, probá de nuevo", demoPin: "Versión de ejemplo: el PIN es 1234",
+      enterPin: "Tocá tu número", wrongPin: "Ese código no es, probá de nuevo", demoPin: "Versión de ejemplo: el PIN es 1234",
       del: "Borrar", bless: "Dios te bendiga,", cont: "Continuar", skip: "Saltar", next: "Siguiente", go: "Entrar",
       online: "En línea", offline: "Sin internet",
       tInicio: "Inicio", tMapa: "Mapa", tPrograma: "Programa", tContactos: "Contactos", tPerfil: "Perfil",
@@ -70,7 +70,7 @@
     pt: {
       start: "Vamos começar", whereFrom: "De onde você vem?", people1: "pessoa", people: "pessoas",
       tapName: "Toque no seu nome para entrar.", back: "Voltar",
-      enterPin: "Digite seu PIN de 4 números", wrongPin: "PIN incorreto, tente de novo", demoPin: "Versão de exemplo: o PIN é 1234",
+      enterPin: "Toque o seu número", wrongPin: "Código incorreto, tente de novo", demoPin: "Versão de exemplo: o PIN é 1234",
       del: "Apagar", bless: "Deus te abençoe,", cont: "Continuar", skip: "Pular", next: "Próximo", go: "Entrar",
       online: "Online", offline: "Sem internet",
       tInicio: "Início", tMapa: "Mapa", tPrograma: "Programa", tContactos: "Contatos", tPerfil: "Perfil",
@@ -305,7 +305,7 @@
 
   function vPin() {
     var p = person(), dots = "", keys = "";
-    for (var i = 0; i < 4; i++) dots += '<i class="' + (i < S.pin.length ? "on" : "") + '"></i>';
+    for (var i = 0; i < PINLEN; i++) dots += '<i class="' + (i < S.pin.length ? "on" : "") + '"></i>';
     "123456789".split("").forEach(function (k) { keys += '<button class="key" data-a="key" data-v="' + k + '">' + k + "</button>"; });
     keys += '<span></span><button class="key" data-a="key" data-v="0">0</button><button class="key word" data-a="keydel">' + T("del") + "</button>";
     return '<div class="screen dark"><div class="intro">' +
@@ -1313,14 +1313,16 @@
     S.view = entryView(id); S.tab = "inicio";
     render(); notifyCheck();
   }
+  var PINLEN = window.DB_ON ? 1 : 4; // con la base: el código es un solo número
   function pressKey(k) {
-    if (S.pin.length >= 4) return;
+    if (S.pin.length >= PINLEN) return;
     S.pin += k; S.pinError = false;
-    if (S.pin.length === 4) {
+    if (S.pin.length === PINLEN) {
       var p = person();
       if (window.DB_ON) {
         var code = S.pin; S.pin = ""; render();
         DB_LOGIN(p.id, code).then(function (r) {
+          if (r === "bloqueado" || (r && r.bloqueado)) { toast(LT("Probaste muchas veces. Esperá unos minutos y volvé a intentar.", "Muitas tentativas. Espere uns minutos e tente de novo.")); return; }
           if (r) { login(p.id); return; }
           if (r === null) { toast(LT("Sin conexión: probá de nuevo con internet", "Sem conexão: tente de novo com internet")); return; }
           S.pinError = true; render();
@@ -1436,7 +1438,7 @@
     if (!("caches" in window)) return toast("Este navegador no permite guardar sin internet.");
     if (!navigator.onLine) return toast(T("offline"));
     S.dl = { done: 0, total: SHELL.length }; refreshOff();
-    caches.open("conv-shell-v11").then(function (shellC) {
+    caches.open("conv-shell-v12").then(function (shellC) {
       function step() { S.dl.done++; refreshOff(); }
       return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "reload" }).then(function (r) { if (r.ok) return shellC.put(u, r); }).catch(function () {}).then(step); }));
     }).then(function () {

@@ -20,7 +20,7 @@
   var TIPOS_N = [["nota", "Nota"], ["observacion", "Observación"], ["recomendacion", "Recomendación"], ["problema", "Problema"]];
   var MEDIOS = [["", "—"], ["avion", "Avión"], ["bus", "Ómnibus"], ["barco", "Barco"], ["auto", "Auto propio"]];
   var LUGARES = [["teatro", "Teatro Cervantes"], ["cerroiglesia", "Iglesia El Cerro"], ["curva", "Iglesia Curva de Maroñas"], ["hotel", "Hotel Esplendor"], ["aeropuerto", "Aeropuerto de Carrasco"], ["trescruces", "Terminal Tres Cruces"], ["puerto", "Puerto de Montevideo"], ["", "—"]];
-  var MOMENTOS = ["Apertura oficial", "Oración inicial y lectura bíblica", "Popurrí", "Alabanza especial", "Oración", "Ofrenda", "Presentación del predicador", "Predicación", "Coro especial", "Anuncios", "Clausura"];
+  var MOMENTOS = ["Video", "Apertura oficial", "Oración inicial y lectura bíblica", "Coros", "Coros lentos", "Alabanza especial", "Oración", "Ofrenda", "Presentación del predicador", "Predicación", "Coro especial", "Anuncios", "Clausura"];
 
   /* Íconos simples (trazo) */
   function ico(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>"; }
@@ -112,7 +112,7 @@
         { k: "transporte", l: "Quién los recibe", type: "select", opts: function () { return lk("contactos"); }, half: true }, { k: "chofer", l: "También los acompaña", type: "select", opts: function () { return lk("contactos"); }, half: true },
         { k: "whatsapp", l: "WhatsApp del grupo", help: "para mandarle su link" },
         { k: "obs", l: "Notas que ve el grupo", type: "textarea" },
-        { k: "codigo", l: "Código para entrar", half: true, help: "4 números" }, { k: "orden", l: "Orden en la lista", type: "number", half: true }
+        { k: "codigo", l: "Número para entrar", half: true, help: "un número del 1 al 9" }, { k: "orden", l: "Orden en la lista", type: "number", half: true }
       ],
       defaults: { pais: "br", alojamiento: "hotel", orden: 9 },
       group: function (r) { return r.pais; }, groupLabel: function (p) { return lab(PAISES, p); },
@@ -445,22 +445,22 @@
   }
   function cultoSel() {
     pickDefaultCulto();
-    return '<nav class="seg">' + (S.lookups.cultos || []).map(function (c) { return '<button class="' + (c.id === S.culto ? "on" : "") + '" data-a="pickCulto" data-v="' + c.id + '"><b>' + esc(cultoCorto(c)) + "</b><small>" + esc(diaCorto(c.fecha)) + " · " + esc(c.hora) + "</small></button>"; }).join("") + "</nav>";
+    return '<nav class="seg">' + (S.lookups.cultos || []).map(function (c) { return '<button class="' + (c.id === S.culto ? "on" : "") + '" data-a="pickCulto" data-v="' + c.id + '"><b>' + esc(cultoCorto(c)) + "</b><small>" + esc(diaCorto(c.fecha)) + "</small></button>"; }).join("") + "</nav>";
   }
   function elCulto() { return (S.lookups.cultos || []).filter(function (x) { return x.id === S.culto; })[0]; }
 
   /* ---------------- Orden de culto (tabla como la escaleta) ---------------- */
   function ordenHTML() {
-    var h = '<p class="lead">El orden de cada culto, como la escaleta. Tocá una fila para editarla, movela con las flechas y marcá ✓ lo que ya pasó.</p>' + cultoSel();
+    var h = '<p class="lead">Cada momento del culto, uno después del otro: video, apertura, coros, alabanza especial, predicación… (los horarios van en el Cronograma). Tocá una fila para editarla, movela con las flechas y marcá ✓ lo que ya pasó.</p>' + cultoSel();
     var c = elCulto();
     if (!c) return h + '<div class="empty">No hay cultos cargados en el Cronograma.</div>';
     var items = S.rows.orden;
     h += '<div class="bar"><h2 class="h" style="margin:0;flex:1">' + esc(c.titulo) + '</h2><button class="btn dark" data-a="pulpito">' + I.tablet + ' Pantalla del púlpito</button><button class="btn orange" data-a="newOC">' + I.plus + " Agregar momento</button></div>";
     if (!items) return h + '<div class="empty">Cargando…</div>';
     if (!items.length) return h + '<div class="empty">Todavía no hay momentos. Tocá «Agregar momento».</div>';
-    h += '<div class="tbl oc" style="--cols:48px 70px minmax(200px,2fr) minmax(140px,1.2fr) minmax(120px,1.2fr) auto"><div class="tr th"><span>#</span><span>Hora</span><span>Actividad</span><span>Responsable</span><span>Observaciones</span><span></span></div>';
+    h += '<div class="tbl oc" style="--cols:48px minmax(200px,2fr) minmax(140px,1.2fr) minmax(120px,1.2fr) auto"><div class="tr th"><span>#</span><span>Momento</span><span>Responsable</span><span>Observaciones</span><span></span></div>';
     items.forEach(function (it, i) {
-      h += '<div class="tr ' + (it.hecho ? "done" : "") + '" data-a="editOC" data-v="' + it.id + '" role="button" tabindex="0"><span class="num">' + (i + 1) + '</span><span class="td time">' + esc(it.hora || "") + '</span><span class="td main"><b>' + esc(it.titulo) + '</b></span><span class="td" data-l="Responsable">' + esc(it.responsable || "") + '</span><span class="td" data-l="Obs.">' + esc(it.detalle || "") + "</span>" +
+      h += '<div class="tr ' + (it.hecho ? "done" : "") + '" data-a="editOC" data-v="' + it.id + '" role="button" tabindex="0"><span class="num">' + (i + 1) + '</span><span class="td main"><b>' + esc(it.titulo) + '</b></span><span class="td" data-l="Responsable">' + esc(it.responsable || "") + '</span><span class="td" data-l="Obs.">' + esc(it.detalle || "") + "</span>" +
         '<span class="td acts"><button class="btn sm ' + (it.hecho ? "" : "ok") + '" data-a="doneOC" data-v="' + it.id + '" aria-label="Marcar hecho">' + (it.hecho ? "↺" : "✓") + '</button><button class="btn sm" data-a="upOC" data-v="' + it.id + '" aria-label="Subir">▲</button><button class="btn sm" data-a="downOC" data-v="' + it.id + '" aria-label="Bajar">▼</button></span></div>';
     });
     return h + "</div>";
@@ -476,7 +476,7 @@
     var r = item || { titulo: "", responsable: "", detalle: "", hora: "" };
     sheet("<h2>" + (item ? "Momento" : "Nuevo momento") + '</h2><form id="ocForm">' +
       '<label class="f"><span>Actividad</span><input name="titulo" list="momentos" value="' + esc(r.titulo) + '" required placeholder="ej: Alabanza especial"><datalist id="momentos">' + MOMENTOS.map(function (m) { return '<option value="' + esc(m) + '">'; }).join("") + "</datalist></label>" +
-      '<div class="two"><label class="f"><span>Responsable <em>· quién canta o dirige</em></span><input name="responsable" value="' + esc(r.responsable) + '"></label><label class="f"><span>Hora <em>· opcional</em></span><input type="time" name="hora" value="' + esc(r.hora) + '"></label></div>' +
+      '<label class="f"><span>Responsable <em>· quién canta, dirige o predica</em></span><input name="responsable" value="' + esc(r.responsable) + '"></label>' +
       '<label class="f"><span>Observaciones <em>· coros, canción, detalle</em></span><textarea name="detalle">' + esc(r.detalle) + "</textarea></label>" +
       '<div class="acts">' + (item ? '<button type="button" class="btn bad" data-a="delOC" data-v="' + item.id + '">Borrar</button>' : "<span></span>") + '<div style="display:flex;gap:8px"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn orange" type="submit">Guardar</button></div></div></form>');
     S.editingOC = item || null;
@@ -494,19 +494,20 @@
   function dur(ms) { var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s = s % 60; return (h ? h + ":" : "") + String(m).padStart(h ? 2 : 1, "0") + ":" + String(s).padStart(2, "0"); }
   function pulpitoHTML() {
     var c = elCulto() || {}, now = new Date(), tema = (c.titulo || "").split(":").slice(1).join(":").trim();
-    var bg = '<div class="pp-bg" style="background-image:url(\'../img/culto2.jpg\')"></div>';
+    // la foto va solo de un costado; el resto, oscuro para leer bien
+    var foto = '<div class="pp-photo" style="background-image:url(\'../img/culto2.jpg\')"></div>';
     if (!S.iniciado) {
-      return '<div class="pulpito start">' + bg + '<button class="x" data-a="closePulpito">Salir</button><div class="pp-welcome"><img src="../img/logo.png" alt="" class="pp-logo"><p class="pp-kicker">Convención Nacional Uruguay 2026 · «Transformados a su imagen»</p>' +
-        '<h1>Dios te bendiga</h1><p class="pp-sub">' + esc(cultoCorto(c)) + (tema ? " · " + esc(tema) : "") + "</p>" +
+      return '<div class="pulpito start">' + foto + '<section class="pp-welcome"><button class="x" data-a="closePulpito">Salir</button><img src="../img/logo.png" alt="" class="pp-logo"><p class="pp-kicker">Convención Nacional Uruguay 2026 · «Transformados a su imagen»</p>' +
+        '<h1>Dios te bendiga</h1><p class="pp-sub">' + esc(cultoCorto(c)) + (tema ? "<br>" + esc(tema) : "") + "</p>" +
         '<button class="pp-go" data-a="iniciar">Iniciemos el culto</button><p class="pp-clock-s" id="ppClock">' + hhmm(now) + "</p>" +
-        '<nav class="pp-cultos">' + (S.lookups.cultos || []).map(function (x) { return '<button class="' + (x.id === S.culto ? "on" : "") + '" data-a="pickCultoP" data-v="' + x.id + '">' + esc(cultoCorto(x)) + "</button>"; }).join("") + "</nav></div></div>";
+        '<nav class="pp-cultos">' + (S.lookups.cultos || []).map(function (x) { return '<button class="' + (x.id === S.culto ? "on" : "") + '" data-a="pickCultoP" data-v="' + x.id + '">' + esc(cultoCorto(x)) + "</button>"; }).join("") + "</nav></section></div>";
     }
     var items = S.rows.orden || [], cur = items.findIndex(function (x) { return !x.hecho; });
-    return '<div class="pulpito run">' + bg + '<aside class="pp-side"><img src="../img/logo.png" alt="" class="pp-logo sm"><p class="pp-kicker">' + esc(cultoCorto(c)) + "</p><h2>" + esc(tema || c.titulo || "") + "</h2>" +
+    return '<div class="pulpito run"><aside class="pp-side">' + foto + '<div class="pp-side-in"><img src="../img/logo.png" alt="" class="pp-logo sm"><p class="pp-kicker">' + esc(cultoCorto(c)) + "</p><h2>" + esc(tema || c.titulo || "") + "</h2>" +
       '<div class="pp-clock" id="ppClock">' + hhmm(now) + '</div><div class="pp-timer"><small>Desde el inicio</small><span id="ppTimer">' + dur(now - S.iniciado) + "</span></div>" +
-      '<div class="pp-btns"><button data-a="closePulpito">Salir</button><button data-a="reiniciar">Reiniciar cronómetro</button></div></aside>' +
+      '<div class="pp-btns"><button data-a="closePulpito">Salir</button><button data-a="reiniciar">Reiniciar cronómetro</button></div></div></aside>' +
       '<ol class="pp-list">' + (items.length ? items.map(function (it, i) {
-        return '<li class="' + (it.hecho ? "done" : i === cur ? "now" : "") + '" data-a="doneOC" data-v="' + it.id + '"><span class="k">' + (i + 1) + "</span><div><b>" + esc(it.titulo) + "</b>" + (it.responsable || it.detalle ? "<small>" + esc([it.responsable, it.detalle].filter(Boolean).join(" · ")) + "</small>" : "") + "</div>" + (it.hora ? '<span class="h">' + esc(it.hora) + "</span>" : "") + "</li>";
+        return '<li class="' + (it.hecho ? "done" : i === cur ? "now" : "") + '" data-a="doneOC" data-v="' + it.id + '"><span class="k">' + (i + 1) + "</span><div><b>" + esc(it.titulo) + "</b>" + (it.responsable || it.detalle ? "<small>" + esc([it.responsable, it.detalle].filter(Boolean).join(" · ")) + "</small>" : "") + "</div></li>";
       }).join("") : "<li><div><b>Todavía no hay orden cargado para este culto.</b></div></li>") + "</ol></div>";
   }
   function afterPulpito() { var n = $(".pp-list li.now"); if (n) n.scrollIntoView({ block: "center", behavior: "smooth" }); }
@@ -632,7 +633,9 @@
         var g = (S.rows.grupos || []).filter(function (x) { return x.id === v; })[0]; if (!g) return;
         var link = grupoLink(g);
         if (a === "copyLink") { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { toast("Link copiado"); }, function () { prompt("Copiá este link:", link); }); }
-        else if (a === "waLink") { var msg = (g.pais === "br" ? "Olá! Este é o portal da Convenção 2026 para vocês: " : "¡Hola! Este es el portal de la Convención 2026 para ustedes: ") + link; window.open("https://wa.me/" + digits(g.whatsapp) + "?text=" + encodeURIComponent(msg), "_blank"); }
+        else if (a === "waLink") { var msg = g.pais === "br"
+          ? "Olá! Este é o portal da Convenção 2026 para vocês: " + link + "\n\nSe o portal pedir, o seu número para desbloquear o aplicativo é " + g.codigo + "."
+          : "¡Hola! Este es el portal de la Convención 2026 para ustedes: " + link + "\n\nSi el portal te lo pide, tu número para desbloquear la aplicación es " + g.codigo + "."; window.open("https://wa.me/" + digits(g.whatsapp) + "?text=" + encodeURIComponent(msg), "_blank"); }
         else window.open(link, "_blank");
         break;
       case "verIglesia": e.stopPropagation(); window.open(ROOT + "nacional/?ig=" + encodeURIComponent(v), "_blank"); break;
@@ -674,7 +677,7 @@
       var ups = (S.rows.ajustes || []).filter(function (r) { return f.elements[r.clave] && f.elements[r.clave].value !== r.valor; }).map(function (r) { return sb.from("ajustes").update({ valor: f.elements[r.clave].value.trim() }).eq("clave", r.clave); });
       Promise.all(ups).then(function () { toast(ups.length ? "Ajustes guardados" : "No hubo cambios"); go("ajustes"); });
     } else if (f.id === "ocForm") {
-      var d = { titulo: f.titulo.value.trim(), responsable: f.responsable.value.trim(), detalle: f.detalle.value.trim(), hora: f.hora.value };
+      var d = { titulo: f.titulo.value.trim(), responsable: f.responsable.value.trim(), detalle: f.detalle.value.trim() };
       var q = S.editingOC ? sb.from("orden_culto").update(d).eq("id", S.editingOC.id) : sb.from("orden_culto").insert(Object.assign(d, { culto: S.culto, orden: (S.rows.orden || []).length }));
       q.then(function (r) { if (r.error) return toast(r.error.message); closeForm(); loadOrden().then(render); });
     } else if (f.dataset.culto) {

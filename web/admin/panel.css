@@ -145,54 +145,59 @@ blockquote { background: var(--sand); border-radius: 14px; padding: 14px; text-a
 .toast { position: fixed; left: 50%; bottom: calc(26px + var(--safe-b)); transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 999px; font-size: 14.5px; opacity: 0; pointer-events: none; transition: .25s; z-index: 120; max-width: 92vw; text-align: center; }
 .toast.on { opacity: 1; transform: translateX(-50%); }
 
-/* ===== Pantalla del púlpito ===== */
-.pulpito { position: fixed; inset: 0; z-index: 90; color: #fff; background: #0E0605; overflow: hidden; }
-.pp-bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: saturate(.9); }
-.pp-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 20%, rgba(232,106,23,.28), transparent 60%), linear-gradient(160deg, rgba(14,6,5,.88), rgba(60,14,9,.92)); }
-.pulpito .x { position: absolute; top: 18px; right: 18px; z-index: 3; color: #fff; opacity: .65; font-size: 14px; padding: 8px 14px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; }
-.pp-logo { height: clamp(46px, 7vw, 74px); width: auto; max-width: 80%; object-fit: contain; }
-.pp-logo.sm { height: 38px; max-width: 100%; align-self: flex-start; }
-.pp-kicker { font-size: clamp(13px, 1.6vw, 17px); letter-spacing: .08em; text-transform: uppercase; color: #F7B98A; margin-top: 14px; }
-/* Bienvenida */
-.pp-welcome { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; }
-.pp-welcome h1 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(52px, 10vw, 120px); line-height: .95; margin-top: 10px; letter-spacing: .01em; }
-.pp-sub { font-size: clamp(18px, 2.6vw, 28px); opacity: .85; margin-top: 12px; max-width: 900px; }
-.pp-go { margin-top: 34px; background: var(--orange); color: #fff; font-family: var(--display); font-size: clamp(22px, 3vw, 32px); text-transform: uppercase; letter-spacing: .03em; padding: 18px 44px; border-radius: 999px; box-shadow: 0 14px 40px rgba(232,106,23,.45); animation: pulse 2.4s ease-in-out infinite; }
-@keyframes pulse { 50% { transform: scale(1.04); box-shadow: 0 18px 50px rgba(232,106,23,.6); } }
-@media (prefers-reduced-motion: reduce) { .pp-go { animation: none; } }
-.pp-clock-s { font-family: var(--display); font-size: 30px; opacity: .7; margin-top: 22px; }
-.pp-cultos { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
-.pp-cultos button { color: #fff; opacity: .55; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); }
-.pp-cultos button.on { opacity: 1; background: rgba(255,255,255,.14); }
-/* Culto en marcha */
-.pulpito.run { display: grid; grid-template-columns: minmax(260px, 34%) 1fr; }
-.pp-side { position: relative; z-index: 2; padding: 28px 26px; display: flex; flex-direction: column; border-right: 1px solid rgba(255,255,255,.08); background: rgba(0,0,0,.18); }
-.pp-side h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 2.8vw, 34px); line-height: 1.1; margin-top: 6px; }
-.pp-clock { font-family: var(--display); font-size: clamp(70px, 10vw, 140px); line-height: 1; margin-top: auto; color: #fff; letter-spacing: .01em; }
-.pp-timer { margin-top: 10px; display: inline-flex; align-items: baseline; gap: 10px; background: rgba(232,106,23,.18); border: 1px solid rgba(232,106,23,.4); border-radius: 14px; padding: 8px 14px; align-self: flex-start; }
-.pp-timer small { font-size: 13px; color: #F7B98A; text-transform: uppercase; letter-spacing: .06em; }
-.pp-timer span { font-family: var(--display); font-size: clamp(26px, 3.4vw, 40px); color: #F39A5B; font-variant-numeric: tabular-nums; }
+/* ===== Pantalla del púlpito: oscura, letra blanca grande, foto solo a un costado ===== */
+.pulpito { position: fixed; inset: 0; z-index: 90; color: #fff; background: #0A0403; overflow: hidden; display: grid; }
+.pp-photo { background-size: cover; background-position: center; position: relative; }
+.pp-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,4,3,.1), rgba(10,4,3,.55) 70%, #0A0403); }
+.pulpito .x { position: absolute; top: 18px; right: 18px; color: #fff; font-size: 15px; padding: 9px 16px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 999px; }
+.pp-logo { height: clamp(44px, 6vw, 66px); width: auto; max-width: 90%; object-fit: contain; align-self: flex-start; }
+.pp-logo.sm { height: 34px; }
+.pp-kicker { font-size: clamp(14px, 1.6vw, 18px); letter-spacing: .08em; text-transform: uppercase; color: #F7B98A; margin-top: 16px; }
+
+/* Bienvenida: foto a la izquierda, texto a la derecha */
+.pulpito.start { grid-template-columns: 40% 1fr; }
+.pp-welcome { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 40px clamp(24px, 5vw, 70px); }
+.pp-welcome h1 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(54px, 8.5vw, 120px); line-height: .95; margin-top: 12px; }
+.pp-sub { font-size: clamp(20px, 2.6vw, 32px); line-height: 1.3; margin-top: 14px; color: #fff; }
+.pp-go { align-self: flex-start; margin-top: 36px; background: #fff; color: #1A0B09; font-family: var(--display); font-size: clamp(24px, 3vw, 34px); text-transform: uppercase; letter-spacing: .03em; padding: 18px 46px; border-radius: 999px; border: 3px solid #fff; }
+.pp-go:active { transform: scale(.97); }
+.pp-clock-s { font-family: var(--display); font-size: 34px; margin-top: 26px; color: #fff; opacity: .8; }
+.pp-cultos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.pp-cultos button { color: #fff; font-size: 14px; padding: 7px 14px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.45); }
+.pp-cultos button.on { background: #fff; color: #1A0B09; border-color: #fff; }
+
+/* Culto en marcha: costado con foto, hora y cronómetro; el orden, grande y en oscuro */
+.pulpito.run { grid-template-columns: minmax(280px, 32%) 1fr; }
+.pp-side { position: relative; display: grid; }
+.pp-side .pp-photo { position: absolute; inset: 0; }
+.pp-side .pp-photo::after { background: linear-gradient(180deg, rgba(10,4,3,.55), rgba(10,4,3,.92) 60%); }
+.pp-side-in { position: relative; display: flex; flex-direction: column; padding: 28px 26px; border-right: 2px solid rgba(255,255,255,.35); }
+.pp-side h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(24px, 2.8vw, 36px); line-height: 1.1; margin-top: 6px; }
+.pp-clock { font-family: var(--display); font-size: clamp(78px, 10vw, 150px); line-height: 1; margin-top: auto; letter-spacing: .01em; }
+.pp-timer { margin-top: 12px; display: inline-flex; align-items: baseline; gap: 10px; border: 1.5px solid rgba(255,255,255,.55); border-radius: 14px; padding: 8px 14px; align-self: flex-start; }
+.pp-timer small { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; opacity: .8; }
+.pp-timer span { font-family: var(--display); font-size: clamp(26px, 3.2vw, 38px); font-variant-numeric: tabular-nums; }
 .pp-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
-.pp-btns button { color: #fff; opacity: .6; font-size: 13px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); }
-.pp-list { position: relative; z-index: 2; list-style: none; overflow-y: auto; padding: 26px 26px 40vh; display: grid; gap: 10px; align-content: start; }
-.pp-list li { display: flex; gap: 18px; align-items: center; padding: 16px 20px; border-radius: 18px; background: rgba(255,255,255,.06); font-size: clamp(19px, 2.3vw, 30px); line-height: 1.2; cursor: pointer; transition: background .25s, opacity .25s; }
-.pp-list li .k { font-family: var(--display); color: #F39A5B; min-width: 1.5em; }
+.pp-btns button { color: #fff; font-size: 13.5px; padding: 8px 13px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.45); }
+.pp-list { list-style: none; overflow-y: auto; padding: 26px 26px 45vh; display: grid; gap: 12px; align-content: start; background: #0A0403; }
+.pp-list li { display: flex; gap: 20px; align-items: center; padding: 18px 22px; border-radius: 18px; border: 2px solid rgba(255,255,255,.55); background: #120806; font-size: clamp(24px, 3vw, 40px); line-height: 1.15; cursor: pointer; transition: opacity .25s, border-color .25s, background .25s; }
+.pp-list li .k { font-family: var(--display); min-width: 1.4em; color: #F7B98A; }
 .pp-list li div { flex: 1; }
-.pp-list li b { font-weight: 600; }
-.pp-list li small { display: block; font-size: .66em; opacity: .75; margin-top: 4px; }
-.pp-list li .h { font-family: var(--display); font-size: .8em; opacity: .7; }
-.pp-list li.done { opacity: .32; }
-.pp-list li.now { background: linear-gradient(90deg, #E86A17, #C4541A); box-shadow: 0 12px 36px rgba(232,106,23,.35); transform: scale(1.01); }
+.pp-list li b { font-weight: 600; color: #fff; }
+.pp-list li small { display: block; font-size: .62em; color: #fff; opacity: .85; margin-top: 6px; }
+.pp-list li.done { opacity: .3; border-color: rgba(255,255,255,.25); }
+.pp-list li.now { border: 4px solid #fff; background: #2A120C; box-shadow: inset 10px 0 0 #E86A17; }
 .pp-list li.now .k { color: #fff; }
 @media (orientation: portrait), (max-width: 760px) {
+  .pulpito.start { grid-template-columns: 1fr; grid-template-rows: 32% 1fr; }
+  .pp-welcome { justify-content: flex-start; padding-top: 30px; }
   .pulpito.run { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .pp-side { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.08); padding: 18px 20px; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "logo title clock" "logo title timer" "btns btns btns"; gap: 2px 14px; align-items: center; }
-  .pp-side .pp-logo { grid-area: logo; }
-  .pp-side .pp-kicker { display: none; }
-  .pp-side h2 { grid-area: title; margin: 0; font-size: clamp(18px, 4vw, 28px); }
-  .pp-clock { grid-area: clock; margin: 0; font-size: clamp(44px, 9vw, 90px); text-align: right; }
+  .pp-side-in { border-right: 0; border-bottom: 2px solid rgba(255,255,255,.35); padding: 16px 20px; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title clock" "title timer" "btns btns"; gap: 2px 16px; align-items: center; }
+  .pp-side-in .pp-logo, .pp-side-in .pp-kicker { display: none; }
+  .pp-side h2 { grid-area: title; margin: 0; font-size: clamp(20px, 4.4vw, 30px); }
+  .pp-clock { grid-area: clock; margin: 0; font-size: clamp(54px, 11vw, 100px); text-align: right; }
   .pp-timer { grid-area: timer; margin: 0; justify-self: end; padding: 4px 10px; }
   .pp-timer span { font-size: clamp(20px, 4vw, 30px); }
   .pp-btns { grid-area: btns; margin-top: 10px; }
-  .pp-list { padding: 18px 16px 40vh; }
+  .pp-list { padding: 18px 16px 45vh; }
 }
