@@ -117,16 +117,11 @@
     // Actividades después de la convención (ej. integración en San Carlos): invitar antes y recordar la noche anterior
     if (!D.nacional && D.evento.fin) items.forEach(function (it) {
       if (it.tipo !== "general" || it.fecha <= D.evento.fin) return;
-      var s = start(it), dia = s.toLocaleDateString(pt ? "pt-BR" : "es-UY", { weekday: "long", day: "numeric" });
-      var que = (it.puntos || []).map(function (x) { return x.split(" · ")[0].toLowerCase(); }).slice(1).join(L(" y ", " e "));
-      var inv = dobj(D.evento.inicio, "13:00"); inv.setDate(inv.getDate() - 3);
-      add("inv" + it.fecha, inv, 7 * H, L("Los invitamos: ", "Convidamos vocês: ") + it.titulo,
-        L("El " + dia + ", después de la convención, los invitamos a ser parte de un día en familia" + (que ? ": " + que : "") + ". Tocá para ver el programa.",
-          "Na " + dia + ", depois da convenção, convidamos vocês a fazer parte de um dia em família" + (que ? ": " + que : "") + ". Toque para ver a programação."), "programa");
+      var s = start(it);
       var ant = new Date(s); ant.setDate(ant.getDate() - 1); ant.setHours(22, 0, 0, 0);
       add("vis" + it.fecha, ant, 3 * H, L("Mañana: ", "Amanhã: ") + it.titulo,
-        L("Mañana a las " + it.hora + " empieza. Los invitamos a ser parte de este día en familia. Tocá para ver el programa.",
-          "Amanhã às " + it.hora + " começa. Convidamos vocês a fazer parte deste dia em família. Toque para ver a programação."), "programa");
+        L("Los invitamos a ser parte de este día en familia. Mañana a las " + it.hora + ". Tocá para ver el programa.",
+          "Convidamos vocês a fazer parte deste dia em família. Amanhã às " + it.hora + ". Toque para ver a programação."), "programa");
     });
     return out;
   }

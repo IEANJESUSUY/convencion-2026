@@ -122,6 +122,8 @@ window.DATA = {
     { id: "curva", cat: "iglesia", nombre: "Iglesia Curva de Maroñas", desc: "IEANJESÚS Montevideo. Acá se sirven comidas de la convención. Calle Roma 5064, entre Belloni y Camino Maldonado.", lat: -34.857037, lng: -56.126, t: "20 min en auto", foto: "img/curva.jpg", fotos: ["img/curva.jpg", "img/curva-grupo.jpg"] },
     { id: "cerroiglesia", cat: "iglesia", nombre: "Iglesia El Cerro", desc: "IEANJESÚS El Cerro. Acá se sirven comidas de la convención. San Fuentes y Los Helechos, Cerro.", lat: -34.875620, lng: -56.280926, t: "25 min en auto", foto: "img/cerro.jpg" },
 
+    { id: "sancarlos", cat: "convencion", nombre: "La Casa Grande · San Carlos", desc: "Lunes 7: integración en San Carlos. Asado de integración y actividad deportiva. San Carlos, Maldonado.", lat: -34.7421011, lng: -54.93085, t: "2 h en auto", foto: "img/sancarlos1.webp" },
+
     { id: "aeropuerto", cat: "llegada", nombre: "Aeropuerto de Carrasco", desc: "Llegada y salida de vuelos.", lat: -34.8384, lng: -56.0308, t: "35 min en auto", foto: "img/aeropuerto.jpg" },
     { id: "puerto", cat: "llegada", nombre: "Puerto · Terminal Buquebus", desc: "Barcos desde y hacia Buenos Aires.", lat: -34.9040, lng: -56.2095, t: "5 min en auto", foto: "img/buquebus.jpg" },
     { id: "trescruces", cat: "llegada", nombre: "Terminal Tres Cruces", desc: "Ómnibus nacionales e internacionales. Tiene shopping.", lat: -34.8938, lng: -56.1665, t: "10 min en auto", foto: "img/lugares/trescruces.jpg", cred: "NaBUru38 · CC BY-SA 4.0" },
