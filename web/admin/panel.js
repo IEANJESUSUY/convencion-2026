@@ -189,12 +189,12 @@
       lead: "Quién puede entrar al panel. Cada uno crea su contraseña la primera vez con «Es mi primera vez», usando el mismo correo.",
       fields: [
         { k: "email", l: "Correo", req: true, help: "el que usa para entrar" }, { k: "nombre", l: "Nombre" },
-        { k: "rol", l: "Rol", type: "select", opts: [["super", "Encargado (entra a todo)"], ["admin", "Administración de la app"], ["secretaria", "Secretaría"]] }
+        { k: "rol", l: "Rol", type: "select", opts: [["admin", "Administración (ve todo)"], ["secretaria", "Secretaría (solo secretaría)"]] }
       ],
       defaults: { rol: "secretaria" },
       cols: [
         { l: "Persona", c: "main", v: function (r) { return "<b>" + esc(r.nombre || r.email) + '</b><span class="sub">' + esc(r.email) + "</span>"; } },
-        { l: "Rol", v: function (r) { return '<span class="chip o">' + esc({ super: "Encargado", admin: "Administración", secretaria: "Secretaría" }[r.rol]) + "</span>"; } }
+        { l: "Rol", v: function (r) { return '<span class="chip o">' + esc({ super: "Administración", admin: "Administración", secretaria: "Secretaría" }[r.rol]) + "</span>"; } }
       ]
     },
     notas: {
@@ -231,12 +231,13 @@
       { v: "staff", i: "key", t: "Equipo", d: "Quién entra al panel", sup: true }
     ]
   };
+  /* Tres capas: el link de Secretaría muestra SOLO lo de secretaría (entre quien entre);
+     el link de Administración es el maestro: ve todo, y solo entran los de Administración. */
+  function esAdmin() { return S.rol === "super" || S.rol === "admin"; }
   function canSee(v) {
-    if (S.rol === "super") return true;
     var inSec = TILES.secretaria.some(function (x) { return x.v === v; }) || v === "pulpito";
-    if (S.rol === "secretaria") return inSec;
-    if (S.rol === "admin") return !inSec && v !== "staff";
-    return false;
+    if (PANEL === "secretaria") return !!S.rol && inSec;
+    return esAdmin();
   }
   function lk(name) {
     var rows = S.lookups[name] || [];
@@ -281,7 +282,8 @@
     var app = $("#app");
     if (S.pulpito) { app.innerHTML = pulpitoHTML(); afterPulpito(); return; }
     if (!S.user) { app.innerHTML = loginHTML(); return; }
-    if (!S.rol) { app.innerHTML = topHTML() + '<main><div class="login"><h2>Sin acceso</h2><p>Tu correo (' + esc(S.user.email) + ') todavía no está en el equipo. Pedile a un encargado que te agregue en <b>Equipo</b> y volvé a entrar.</p><button class="btn" data-a="logout">Salir</button></div></main>'; return; }
+    if (!S.rol) { app.innerHTML = topHTML() + '<main><div class="login"><h2>Sin acceso</h2><p>Tu correo (' + esc(S.user.email) + ') todavía no está en el equipo. Pedile a Administración que te agregue en <b>Equipo</b> y volvé a entrar.</p><button class="btn" data-a="logout">Salir</button></div></main>'; return; }
+    if (PANEL === "admin" && !esAdmin()) { app.innerHTML = topHTML() + '<main><div class="login"><h2>Este link es de Administración</h2><p>Tu acceso es de <b>Secretaría</b>. Entrá por el link de Secretaría.</p><a class="btn orange" href="' + ROOT + 'secretaria/">Ir a Secretaría</a> <button class="btn" data-a="logout">Salir</button></div></main>'; return; }
     app.innerHTML = topHTML() + "<main>" + (S.view === "home" ? homeHTML() : bodyHTML()) + "</main>";
   }
   function viewTitle() {
@@ -309,10 +311,10 @@
     var nombre = (S.nombre || "").split(" ")[0];
     var h = '<section class="hello"><p>Dios te bendiga' + (nombre ? ", " + esc(nombre) : "") + '</p><h2>¿Qué vas a hacer hoy?</h2></section>';
     var sec = TILES.secretaria.filter(function (x) { return canSee(x.v === "pulpitoGo" ? "orden" : x.v === "avisosSec" ? "perdidos" : x.v); });
-    var adm = TILES.admin.filter(function (x) { return canSee(x.v) && (!x.sup || S.rol === "super"); });
-    var first = PANEL === "secretaria" ? [["Secretaría", sec], ["Administración", adm]] : [["Administración", adm], ["Secretaría", sec]];
-    first.forEach(function (g) { if (g[1].length) h += (S.rol === "super" ? '<h2 class="h">' + g[0] + "</h2>" : "") + '<div class="tiles">' + g[1].map(tile).join("") + "</div>"; });
-    if (S.rol === "super" || S.rol === "admin") h += '<h2 class="h">Ver las apps</h2><div class="tiles small"><a class="tile" href="' + ROOT + '" target="_blank" rel="noopener"><span class="ti">' + I.eye + '</span><b>App de delegaciones</b></a><a class="tile" href="' + ROOT + 'nacional/" target="_blank" rel="noopener"><span class="ti">' + I.eye + "</span><b>App de las iglesias</b></a></div>";
+    if (PANEL === "secretaria") return h + '<div class="tiles">' + sec.map(tile).join("") + "</div>";
+    var adm = TILES.admin.filter(function (x) { return canSee(x.v); });
+    [["Administración", adm], ["Secretaría", sec]].forEach(function (g) { if (g[1].length) h += '<h2 class="h">' + g[0] + '</h2><div class="tiles">' + g[1].map(tile).join("") + "</div>"; });
+    if (esAdmin()) h += '<h2 class="h">Ver las apps</h2><div class="tiles small"><a class="tile" href="' + ROOT + '" target="_blank" rel="noopener"><span class="ti">' + I.eye + '</span><b>App de delegaciones</b></a><a class="tile" href="' + ROOT + 'nacional/" target="_blank" rel="noopener"><span class="ti">' + I.eye + "</span><b>App de las iglesias</b></a></div>";
     return h;
   }
 
