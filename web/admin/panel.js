@@ -84,7 +84,7 @@
   var TIPOS_A = [["aviso", "Aviso"], ["horario", "Cambio de horario"], ["urgente", "Importante"], ["perdido", "Objeto perdido"], ["encontrado", "Objeto encontrado"]];
   var TIPOS_N = [["nota", "Nota"], ["observacion", "Observación"], ["recomendacion", "Recomendación"], ["problema", "Problema"]];
   var MEDIOS = [["", "—"], ["avion", "Avión"], ["bus", "Ómnibus"], ["barco", "Barco"], ["auto", "Auto propio"]];
-  var LUGARES = [["teatro", "Teatro Cervantes"], ["cerroiglesia", "Iglesia El Cerro"], ["curva", "Iglesia Curva de Maroñas"], ["hotel", "Hotel Esplendor"], ["aeropuerto", "Aeropuerto de Carrasco"], ["trescruces", "Terminal Tres Cruces"], ["puerto", "Puerto de Montevideo"], ["", "—"]];
+  var LUGARES = [["teatro", "Teatro Cervantes"], ["cerroiglesia", "Iglesia El Cerro"], ["curva", "Iglesia Curva de Maroñas"], ["hotel", "Hotel Esplendor"], ["aeropuerto", "Aeropuerto de Carrasco"], ["trescruces", "Terminal Tres Cruces"], ["puerto", "Puerto de Montevideo"], ["sancarlos", "La Casa Grande · San Carlos"], ["", "—"]];
   var MOMENTOS = ["Video", "Apertura oficial", "Oración inicial y lectura bíblica", "Coros", "Coros lentos", "Alabanza especial", "Oración", "Ofrenda", "Presentación del predicador", "Predicación", "Coro especial", "Anuncios", "Clausura"];
 
   /* Íconos simples (trazo) */
@@ -132,7 +132,7 @@
         { k: "fecha", l: "Día", type: "date", half: true, req: true }, { k: "tipo", l: "Tipo", type: "select", opts: TIPOS_P, half: true },
         { k: "hora", l: "Empieza", type: "time", half: true, help: "vacío = sin hora" }, { k: "fin", l: "Termina", type: "time", half: true, help: "aprox." },
         { k: "nota", l: "Descripción", type: "textarea", help: "lo que ven los hermanos" },
-        { k: "puntos", l: "Este culto contará con", type: "textarea", help: "un punto por renglón · «Título · detalle»" },
+        { k: "puntos", l: "Contará con", type: "textarea", help: "un punto por renglón · «Título · detalle»" },
         { k: "fotos", l: "Fotos", type: "textarea", help: "opcional · una por renglón, ej: img/sancarlos1.webp" },
         { k: "equipo", l: "Quién lo dirige" },
         { k: "lugar", l: "Dónde", type: "select", opts: LUGARES, half: true }, { k: "app", l: "Lo ven", type: "select", opts: APPS, half: true },
