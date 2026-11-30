@@ -108,7 +108,7 @@
     plus: ico('<path d="M12 5v14M5 12h14"/>')
   };
 
-  var S = { user: null, rol: null, nombre: "", view: "home", rows: {}, lookups: {}, culto: null, pulpito: false, msg: "", signup: false };
+  var S = { upd: {}, user: null, rol: null, nombre: "", view: "home", rows: {}, lookups: {}, culto: null, pulpito: false, msg: "", signup: false };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lab(list, v) { for (var i = 0; i < list.length; i++) if (list[i][0] === v) return list[i][1]; return v || ""; }
@@ -532,7 +532,7 @@
     if (!items.length) return h + '<div class="empty">Todavía no hay momentos. Tocá «Agregar momento».</div>';
     h += '<div class="tbl oc" style="--cols:48px minmax(200px,2fr) minmax(140px,1.2fr) minmax(120px,1.2fr) auto"><div class="tr th"><span>#</span><span>Momento</span><span>Responsable</span><span>Observaciones</span><span></span></div>';
     items.forEach(function (it, i) {
-      h += '<div class="tr ' + (it.hecho ? "done" : "") + '" data-a="editOC" data-v="' + it.id + '" role="button" tabindex="0"><span class="num">' + (i + 1) + '</span><span class="td main"><b>' + esc(it.titulo) + '</b></span><span class="td" data-l="Responsable">' + esc(it.responsable || "") + '</span><span class="td" data-l="Obs.">' + esc(it.detalle || "") + "</span>" +
+      h += '<div class="tr ' + (it.hecho ? "done" : "") + (S.upd[it.id] ? " upd" : "") + '" data-a="editOC" data-v="' + it.id + '" role="button" tabindex="0"><span class="num">' + (i + 1) + '</span><span class="td main"><b>' + esc(it.titulo) + '</b></span><span class="td" data-l="Responsable">' + esc(it.responsable || "") + '</span><span class="td" data-l="Obs.">' + esc(it.detalle || "") + "</span>" +
         '<span class="td acts"><button class="btn sm ' + (it.hecho ? "" : "ok") + '" data-a="doneOC" data-v="' + it.id + '" aria-label="Marcar hecho">' + (it.hecho ? "↺" : "✓") + '</button><button class="btn sm" data-a="upOC" data-v="' + it.id + '" aria-label="Subir">▲</button><button class="btn sm" data-a="downOC" data-v="' + it.id + '" aria-label="Bajar">▼</button></span></div>';
     });
     return h + "</div>";
@@ -542,8 +542,32 @@
     return Promise.all([
       db.from("orden_culto").select("*").eq("culto", S.culto).order("orden"),
       db.from("registro_culto").select("culto,iniciado").eq("culto", S.culto).maybeSingle()
-    ]).then(function (r) { S.rows.orden = r[0].data || []; S.iniciado = r[1].data && r[1].data.iniciado ? new Date(r[1].data.iniciado) : null; });
+    ]).then(function (r) {
+      var nuevo = r[0].data || [], viejo = S.rows.orden, mismo = S.ordenDe === S.culto && viejo;
+      // lo que cambió desde otro aparato se marca «Actualizado» unos segundos (marcar ✓ no cuenta)
+      if (mismo) {
+        var antes = {}; viejo.forEach(function (x, i) { antes[x.id] = { x: x, i: i }; });
+        nuevo.forEach(function (x, i) {
+          var a = antes[x.id];
+          if (!a || a.x.titulo !== x.titulo || a.x.responsable !== x.responsable || a.x.detalle !== x.detalle || a.i !== i) S.upd[x.id] = Date.now() + 9000;
+        });
+        if (Object.keys(S.upd).length) { clearTimeout(S.updT); S.updT = setTimeout(function () { S.upd = {}; if (S.pulpito || S.view === "orden") render(); }, 9200); }
+      }
+      S.ordenDe = S.culto; S.rows.orden = nuevo;
+      S.iniciado = r[1].data && r[1].data.iniciado ? new Date(r[1].data.iniciado) : null;
+    });
   }
+  /* Avisa al instante a las otras pantallas (tablet del púlpito) que el orden cambió */
+  var vivo = null;
+  function canalVivo() {
+    if (vivo) return vivo;
+    vivo = sb.channel("orden-vivo", { config: { broadcast: { self: false } } })
+      .on("broadcast", { event: "cambio" }, function (m) {
+        if (m.payload && m.payload.culto === S.culto && (S.pulpito || S.view === "orden")) loadOrden().then(render);
+      }).subscribe();
+    return vivo;
+  }
+  function avisarCambio() { try { canalVivo().send({ type: "broadcast", event: "cambio", payload: { culto: S.culto } }); } catch (e) {} }
   function openOC(item) {
     var r = item || { titulo: "", responsable: "", detalle: "", hora: "" };
     sheet("<h2>" + (item ? "Momento" : "Nuevo momento") + '</h2><form id="ocForm">' +
@@ -558,7 +582,7 @@
     var items = S.rows.orden || [], i = items.findIndex(function (x) { return x.id === id; }), j = i + dir;
     if (i < 0 || j < 0 || j >= items.length) return;
     var a = items[i]; items[i] = items[j]; items[j] = a; render();
-    Promise.all(items.map(function (x, k) { return x.orden !== k ? db.from("orden_culto").update({ orden: k }).eq("id", x.id) : null; })).then(function () { items.forEach(function (x, k) { x.orden = k; }); });
+    Promise.all(items.map(function (x, k) { return x.orden !== k ? db.from("orden_culto").update({ orden: k }).eq("id", x.id) : null; })).then(function () { items.forEach(function (x, k) { x.orden = k; }); avisarCambio(); });
   }
 
   /* ---------------- Pantalla del púlpito ---------------- */
@@ -579,7 +603,7 @@
       '<div class="pp-clock" id="ppClock">' + hhmm(now) + '</div><div class="pp-timer"><small>Desde el inicio</small><span id="ppTimer">' + dur(now - S.iniciado) + "</span></div>" +
       '<div class="pp-btns"><button data-a="closePulpito">Salir</button><button data-a="reiniciar">Reiniciar cronómetro</button></div></div></aside>' +
       '<ol class="pp-list">' + (items.length ? items.map(function (it, i) {
-        return '<li class="' + (it.hecho ? "done" : i === cur ? "now" : "") + '" data-a="doneOC" data-v="' + it.id + '"><span class="k">' + (i + 1) + "</span><div><b>" + esc(it.titulo) + "</b>" + (it.responsable || it.detalle ? "<small>" + esc([it.responsable, it.detalle].filter(Boolean).join(" · ")) + "</small>" : "") + "</div></li>";
+        return '<li class="' + (it.hecho ? "done" : i === cur ? "now" : "") + (S.upd[it.id] ? " upd" : "") + '" data-a="doneOC" data-v="' + it.id + '"><span class="k">' + (i + 1) + "</span><div><b>" + esc(it.titulo) + "</b>" + (it.responsable ? '<span class="resp">' + esc(it.responsable) + "</span>" : "") + (it.detalle ? '<span class="obs">' + esc(it.detalle) + "</span>" : "") + "</div>" + (S.upd[it.id] ? '<span class="updb">Actualizado</span>' : "") + "</li>";
       }).join("") : "<li><div><b>Todavía no hay orden cargado para este culto.</b></div></li>") + "</ol></div>";
   }
   function afterPulpito() { var n = $(".pp-list li.now"); if (n) n.scrollIntoView({ block: "center", behavior: "smooth" }); }
@@ -607,9 +631,9 @@
   var pollT = null;
   function subscribeOrden() {
     if (SEC) {
-      // Secretaría: revisa cambios cada 8 segundos (el púlpito se actualiza solo)
+      // Secretaría: además del aviso instantáneo, revisa cada 5 segundos por las dudas
       clearInterval(pollT);
-      pollT = setInterval(function () { if ((S.view === "orden" || S.pulpito) && document.visibilityState === "visible" && !$("#sheet")) loadOrden().then(render); }, 8000);
+      pollT = setInterval(function () { if ((S.view === "orden" || S.pulpito) && document.visibilityState === "visible" && !$("#sheet")) loadOrden().then(render); }, 5000);
       return;
     }
     if (channel) sb.removeChannel(channel);
@@ -722,11 +746,11 @@
       case "pickCultoP": S.culto = v; loadOrden().then(render); break;
       case "newOC": openOC(null); break;
       case "editOC": if (e.target.closest("button")) return; openOC((S.rows.orden || []).filter(function (x) { return x.id === v; })[0]); break;
-      case "delOC": if (!confirm("¿Borrar este momento?")) return; db.from("orden_culto").delete().eq("id", v).then(function () { closeForm(); loadOrden().then(render); }); break;
+      case "delOC": if (!confirm("¿Borrar este momento?")) return; db.from("orden_culto").delete().eq("id", v).then(function () { closeForm(); avisarCambio(); loadOrden().then(render); }); break;
       case "doneOC":
         e.stopPropagation();
         var it = (S.rows.orden || []).filter(function (x) { return x.id === v; })[0]; if (!it) return;
-        it.hecho = !it.hecho; render(); db.from("orden_culto").update({ hecho: it.hecho }).eq("id", v).then(function () {}); break;
+        it.hecho = !it.hecho; render(); db.from("orden_culto").update({ hecho: it.hecho }).eq("id", v).then(function () { avisarCambio(); }); break;
       case "upOC": e.stopPropagation(); moveOC(v, -1); break;
       case "downOC": e.stopPropagation(); moveOC(v, 1); break;
       case "pulpito": openPulpito(); break;
@@ -768,7 +792,7 @@
     } else if (f.id === "ocForm") {
       var d = { titulo: f.titulo.value.trim(), responsable: f.responsable.value.trim(), detalle: f.detalle.value.trim() };
       var q = S.editingOC ? db.from("orden_culto").update(d).eq("id", S.editingOC.id) : db.from("orden_culto").insert(Object.assign(d, { culto: S.culto, orden: (S.rows.orden || []).length }));
-      q.then(function (r) { if (r.error) return toast(r.error.message); closeForm(); loadOrden().then(render); });
+      q.then(function (r) { if (r.error) return toast(r.error.message); closeForm(); avisarCambio(); loadOrden().then(render); });
     } else if (f.dataset.culto) {
       var n = function (k) { var x = f.elements[k].value.trim(); return x === "" ? null : Number(x.replace(",", ".")); };
       db.from("registro_culto").upsert({ culto: f.dataset.culto, asistencia: n("asistencia"), ofrenda: n("ofrenda"), llenos: n("llenos"), promesas: n("promesas"), notas: f.elements.notas.value.trim() }, { onConflict: "culto" })

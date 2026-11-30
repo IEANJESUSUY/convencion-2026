@@ -184,7 +184,10 @@ blockquote { background: var(--sand); border-radius: 14px; padding: 14px; text-a
 .pp-list li .k { font-family: var(--display); min-width: 1.4em; color: #F7B98A; }
 .pp-list li div { flex: 1; }
 .pp-list li b { font-weight: 600; color: #fff; }
-.pp-list li small { display: block; font-size: .62em; color: #fff; opacity: .85; margin-top: 6px; }
+/* Jerarquía: momento (grande) · responsable (mediano, blanco) · observaciones (chico, gris) */
+.pp-list li b { display: block; font-weight: 700; line-height: 1.1; }
+.pp-list li .resp { display: block; font-size: .74em; font-weight: 500; color: #fff; margin-top: 6px; line-height: 1.15; }
+.pp-list li .obs { display: block; font-size: .54em; font-weight: 400; color: rgba(255,255,255,.62); margin-top: 6px; line-height: 1.3; }
 .pp-list li.done { opacity: .3; border-color: rgba(255,255,255,.25); }
 .pp-list li.now { border: 4px solid #fff; background: #2A120C; box-shadow: inset 10px 0 0 #E86A17; }
 .pp-list li.now .k { color: #fff; }
@@ -201,3 +204,9 @@ blockquote { background: var(--sand); border-radius: 14px; padding: 14px; text-a
   .pp-btns { grid-area: btns; margin-top: 10px; }
   .pp-list { padding: 18px 16px 45vh; }
 }
+/* Cambio que llegó desde otro aparato */
+.pp-list li.upd { border: 4px solid #3FBF7F !important; box-shadow: 0 0 0 4px rgba(63,191,127,.25); animation: llego 1.2s ease-out; }
+.pp-list li .updb { flex: none; align-self: flex-start; font-family: var(--text); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: #3FBF7F; color: #06210F; padding: 6px 12px; border-radius: 999px; }
+@keyframes llego { 0% { transform: scale(1.03); background: #10351F; } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pp-list li.upd { animation: none; } }
+.tr.upd { border-color: #3FBF7F !important; box-shadow: inset 4px 0 0 #3FBF7F; }
