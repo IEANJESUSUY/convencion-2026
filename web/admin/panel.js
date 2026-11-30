@@ -13,6 +13,70 @@
   var ROOT = new URL("../", location.href).href;
   var PANEL = window.PANEL || "admin";
 
+  /* Secretaría entra con un código (sin correo): todo lo suyo pasa por la función sec_api
+     de la base, con una llave temporal. Administración usa su cuenta (correo y contraseña). */
+  var SEC = PANEL === "secretaria";
+  function secToken() { try { return localStorage.getItem("sec_token"); } catch (e) { return null; } }
+  function secFrom(t) {
+    var st = { accion: "select", filtros: {}, enLista: null, orden: [], limite: null, datos: null, single: false };
+    var b = {
+      select: function () { return b; },
+      order: function (c, o) { st.orden.push([c, !o || o.ascending !== false]); return b; },
+      eq: function (k, v) { st.filtros[k] = v; return b; },
+      in: function (k, arr) { st.enLista = st.enLista || {}; st.enLista[k] = arr; return b; },
+      limit: function (n) { st.limite = n; return b; },
+      maybeSingle: function () { st.single = true; return b; },
+      insert: function (d) { st.accion = "insert"; st.datos = d; return b; },
+      update: function (d) { st.accion = "update"; st.datos = d; return b; },
+      upsert: function (d) { st.accion = "upsert"; st.datos = d; return b; },
+      delete: function () { st.accion = "delete"; return b; },
+      then: function (ok, ko) {
+        return sb.rpc("sec_api", { p_token: secToken(), p_tabla: t, p_accion: st.accion, p_filtros: st.filtros, p_datos: st.datos, p_orden: st.orden, p_in: st.enLista, p_limite: st.limite })
+          .then(function (r) {
+            if (r.error && /sin_sesion/.test(r.error.message)) secSalir("Tu sesión venció: volvé a poner el código.");
+            var d = r.data; if (st.single) d = (d && d[0]) || null;
+            return { data: d, error: r.error };
+          }).then(ok, ko);
+      }
+    };
+    return b;
+  }
+  var db = { from: function (t) { return SEC ? secFrom(t) : sb.from(t); } };
+  function secEntrar() { S.user = { email: "Secretaría" }; S.rol = "secretaria"; S.nombre = ""; S.view = "home"; render(); }
+  function secSalir(msg) { try { localStorage.removeItem("sec_token"); } catch (e) {} S.user = null; S.rol = null; S.view = "home"; S.pulpito = false; S.msg = msg || ""; S.msgBad = !!msg; render(); }
+
+  /* Secretaría entra con un código (sin correo): todo lo suyo pasa por la función sec_api
+     de la base, con una llave temporal. Administración usa su cuenta (correo y contraseña). */
+  var SEC = PANEL === "secretaria";
+  function secToken() { try { return localStorage.getItem("sec_token"); } catch (e) { return null; } }
+  function secFrom(t) {
+    var st = { accion: "select", filtros: {}, enLista: null, orden: [], limite: null, datos: null, single: false };
+    var b = {
+      select: function () { return b; },
+      order: function (c, o) { st.orden.push([c, !o || o.ascending !== false]); return b; },
+      eq: function (k, v) { st.filtros[k] = v; return b; },
+      in: function (k, arr) { st.enLista = st.enLista || {}; st.enLista[k] = arr; return b; },
+      limit: function (n) { st.limite = n; return b; },
+      maybeSingle: function () { st.single = true; return b; },
+      insert: function (d) { st.accion = "insert"; st.datos = d; return b; },
+      update: function (d) { st.accion = "update"; st.datos = d; return b; },
+      upsert: function (d) { st.accion = "upsert"; st.datos = d; return b; },
+      delete: function () { st.accion = "delete"; return b; },
+      then: function (ok, ko) {
+        return sb.rpc("sec_api", { p_token: secToken(), p_tabla: t, p_accion: st.accion, p_filtros: st.filtros, p_datos: st.datos, p_orden: st.orden, p_in: st.enLista, p_limite: st.limite })
+          .then(function (r) {
+            if (r.error && /sin_sesion/.test(r.error.message)) secSalir("Tu sesión venció: volvé a poner el código.");
+            var d = r.data; if (st.single) d = (d && d[0]) || null;
+            return { data: d, error: r.error };
+          }).then(ok, ko);
+      }
+    };
+    return b;
+  }
+  var db = { from: function (t) { return SEC ? secFrom(t) : sb.from(t); } };
+  function secEntrar() { S.user = { email: "Secretaría" }; S.rol = "secretaria"; S.nombre = ""; S.view = "home"; render(); }
+  function secSalir(msg) { try { localStorage.removeItem("sec_token"); } catch (e) {} S.user = null; S.rol = null; S.view = "home"; S.pulpito = false; S.msg = msg || ""; S.msgBad = !!msg; render(); }
+
   var PAISES = [["br", "🇧🇷 Brasil"], ["ar", "🇦🇷 Argentina"], ["co", "🇨🇴 Colombia"], ["ec", "🇪🇨 Ecuador"], ["cl", "🇨🇱 Chile"], ["us", "🇺🇸 Estados Unidos"]];
   var APPS = [["ambas", "Las dos apps"], ["delegaciones", "Solo delegaciones"], ["nacional", "Solo iglesias de Uruguay"]];
   var QUIENES = [["todos", "Todos"], ["hotel", "Solo los que duermen en el hotel"], ["fuera", "Solo los que NO duermen en el hotel"]];
@@ -265,15 +329,15 @@
   /* ---------------- Datos ---------------- */
   function load(name) {
     var cfg = T[name]; if (!cfg) return Promise.resolve();
-    var q = sb.from(cfg.table).select("*");
+    var q = db.from(cfg.table).select("*");
     (cfg.order || []).forEach(function (o) { q = q.order(o[0], { ascending: o[1] }); });
     return q.then(function (r) { if (r.error) throw r.error; S.rows[name] = cfg.sort ? cfg.sort(r.data) : r.data; });
   }
   function loadLookups() {
     return Promise.all([
-      sb.from("alojamientos").select("id,nombre").order("nombre"),
-      sb.from("contactos").select("id,nombre").order("orden"),
-      sb.from("programa").select("id,fecha,hora,fin,titulo,tipo,nota").eq("tipo", "culto").order("fecha").order("hora")
+      db.from("alojamientos").select("id,nombre").order("nombre"),
+      db.from("contactos").select("id,nombre").order("orden"),
+      db.from("programa").select("id,fecha,hora,fin,titulo,tipo,nota").eq("tipo", "culto").order("fecha").order("hora")
     ]).then(function (r) { S.lookups.alojamientos = r[0].data || []; S.lookups.contactos = r[1].data || []; S.lookups.cultos = r[2].data || []; });
   }
 
@@ -298,6 +362,10 @@
       (S.user ? '<div class="who">' + esc(S.nombre || S.user.email) + '<br><button data-a="logout">Salir</button></div>' : "") + "</div></header>";
   }
   function loginHTML() {
+    if (SEC) return '<main><div class="login"><img src="../icons/icon-192.png" alt="" style="width:56px;border-radius:12px;margin-bottom:14px"><h2>Secretaría</h2><p>Dios te bendiga. Poné el código de Secretaría para entrar.</p>' +
+      (S.msg ? '<div class="msg ' + (S.msgBad ? "bad" : "") + '">' + S.msg + "</div>" : "") +
+      '<form id="secForm"><label class="f big"><span>Código</span><input name="codigo" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required autofocus></label>' +
+      '<button class="btn orange" style="width:100%" type="submit">Entrar</button></form></div></main>';
     return '<main><div class="login"><img src="../icons/icon-192.png" alt="" style="width:56px;border-radius:12px;margin-bottom:14px"><h2>' + (S.signup ? "Crear mi acceso" : (PANEL === "secretaria" ? "Secretaría" : "Administración")) + "</h2>" +
       "<p>" + (S.signup ? "Usá el mismo correo que te agregaron en el equipo y elegí una contraseña (mínimo 8 letras o números)." : "Entrá con tu correo y tu contraseña.") + "</p>" +
       (S.msg ? '<div class="msg ' + (S.msgBad ? "bad" : "") + '">' + S.msg + "</div>" : "") +
@@ -400,12 +468,12 @@
     var ed = S.editing, cfg = T[ed.name], pk = cfg.pk || "id", data = readForm(form, cfg), old = ed.row;
     if (!old && cfg.confirmNew && data.activo && !confirmed) { confirmarAviso(data.texto, data.app, function () { save(form, true); }); return; }
     var q;
-    if (old) q = sb.from(cfg.table).update(data).eq(pk, old[pk]).select();
+    if (old) q = db.from(cfg.table).update(data).eq(pk, old[pk]).select();
     else {
       if (cfg.textId && !data.id) data.id = slug(data.nombre);
       if (ed.name === "notas" || ed.name === "avisos") data.autor = S.user.email;
       if (ed.name === "iglesias") { data.saludo = data.saludo || "Hermanos de " + data.nombre; data.foto = cfg.defaults.foto; }
-      q = sb.from(cfg.table).insert(data).select();
+      q = db.from(cfg.table).insert(data).select();
     }
     return q.then(function (r) {
       if (r.error) { toast("No se pudo guardar: " + r.error.message); return; }
@@ -472,8 +540,8 @@
   function loadOrden() {
     if (!S.culto) return Promise.resolve();
     return Promise.all([
-      sb.from("orden_culto").select("*").eq("culto", S.culto).order("orden"),
-      sb.from("registro_culto").select("culto,iniciado").eq("culto", S.culto).maybeSingle()
+      db.from("orden_culto").select("*").eq("culto", S.culto).order("orden"),
+      db.from("registro_culto").select("culto,iniciado").eq("culto", S.culto).maybeSingle()
     ]).then(function (r) { S.rows.orden = r[0].data || []; S.iniciado = r[1].data && r[1].data.iniciado ? new Date(r[1].data.iniciado) : null; });
   }
   function openOC(item) {
@@ -490,7 +558,7 @@
     var items = S.rows.orden || [], i = items.findIndex(function (x) { return x.id === id; }), j = i + dir;
     if (i < 0 || j < 0 || j >= items.length) return;
     var a = items[i]; items[i] = items[j]; items[j] = a; render();
-    Promise.all(items.map(function (x, k) { return x.orden !== k ? sb.from("orden_culto").update({ orden: k }).eq("id", x.id) : null; })).then(function () { items.forEach(function (x, k) { x.orden = k; }); });
+    Promise.all(items.map(function (x, k) { return x.orden !== k ? db.from("orden_culto").update({ orden: k }).eq("id", x.id) : null; })).then(function () { items.forEach(function (x, k) { x.orden = k; }); });
   }
 
   /* ---------------- Pantalla del púlpito ---------------- */
@@ -534,9 +602,16 @@
   }
   function setInicio(d) {
     S.iniciado = d; render();
-    sb.from("registro_culto").upsert({ culto: S.culto, iniciado: d ? d.toISOString() : null }, { onConflict: "culto" }).then(function (r) { if (r.error) toast("No se guardó la hora de inicio: " + r.error.message); });
+    db.from("registro_culto").upsert({ culto: S.culto, iniciado: d ? d.toISOString() : null }, { onConflict: "culto" }).then(function (r) { if (r.error) toast("No se guardó la hora de inicio: " + r.error.message); });
   }
+  var pollT = null;
   function subscribeOrden() {
+    if (SEC) {
+      // Secretaría: revisa cambios cada 8 segundos (el púlpito se actualiza solo)
+      clearInterval(pollT);
+      pollT = setInterval(function () { if ((S.view === "orden" || S.pulpito) && document.visibilityState === "visible" && !$("#sheet")) loadOrden().then(render); }, 8000);
+      return;
+    }
     if (channel) sb.removeChannel(channel);
     channel = sb.channel("orden")
       .on("postgres_changes", { event: "*", schema: "public", table: "orden_culto" }, function () { loadOrden().then(function () { if (S.view === "orden" || S.pulpito) render(); }); })
@@ -594,15 +669,15 @@
   function go(v) {
     closeForm();
     if (v === "pulpitoGo") { S.view = "orden"; render(); loadLookups().then(function () { pickDefaultCulto(); return loadOrden(); }).then(function () { subscribeOrden(); openPulpito(); }); return; }
+    if (v === "home") { S.view = "home"; render(); window.scrollTo(0, 0); return; }
     if (!canSee(v === "avisosSec" ? "perdidos" : v)) return;
     S.view = v; render(); window.scrollTo(0, 0);
     var p;
-    if (v === "home") return;
     if (v === "orden") p = loadLookups().then(function () { pickDefaultCulto(); return loadOrden(); }).then(subscribeOrden);
-    else if (v === "registro") p = loadLookups().then(function () { pickDefaultCulto(); return sb.from("registro_culto").select("*"); }).then(function (r) { S.rows.registro = r.data || []; });
-    else if (v === "perdidos") p = sb.from("avisos").select("*").in("tipo", ["perdido", "encontrado"]).order("creado", { ascending: false }).then(function (r) { S.rows.perdidos = r.data || []; });
-    else if (v === "avisosSec") p = sb.from("avisos").select("*").order("creado", { ascending: false }).limit(30).then(function (r) { S.rows.avisos = r.data || []; });
-    else if (v === "ajustes") p = sb.from("ajustes").select("*").order("clave").then(function (r) { S.rows.ajustes = r.data || []; });
+    else if (v === "registro") p = loadLookups().then(function () { pickDefaultCulto(); return db.from("registro_culto").select("*"); }).then(function (r) { S.rows.registro = r.data || []; });
+    else if (v === "perdidos") p = db.from("avisos").select("*").in("tipo", ["perdido", "encontrado"]).order("creado", { ascending: false }).then(function (r) { S.rows.perdidos = r.data || []; });
+    else if (v === "avisosSec") p = db.from("avisos").select("*").order("creado", { ascending: false }).limit(30).then(function (r) { S.rows.avisos = r.data || []; });
+    else if (v === "ajustes") p = db.from("ajustes").select("*").order("clave").then(function (r) { S.rows.ajustes = r.data || []; });
     else p = Promise.all([load(v), loadLookups()]);
     p.then(render).catch(function (e) { toast("Error: " + (e.message || e)); });
   }
@@ -616,7 +691,7 @@
     switch (a) {
       case "go": go(v); break;
       case "home": go("home"); break;
-      case "logout": sb.auth.signOut().then(function () { S.user = null; S.rol = null; S.view = "home"; render(); }); break;
+      case "logout": if (SEC) { secSalir(); break; } sb.auth.signOut().then(function () { S.user = null; S.rol = null; S.view = "home"; render(); }); break;
       case "toggleSignup": S.signup = !S.signup; S.msg = ""; render(); break;
       case "new": openForm(S.view, null); break;
       case "edit": var pk = T[S.view].pk || "id"; openForm(S.view, rows.filter(function (r) { return String(r[pk]) === v; })[0]); break;
@@ -626,11 +701,11 @@
       case "del":
         if (!confirm("¿Borrar esto? No se puede deshacer.")) return;
         var ed = S.editing, cfg = T[ed.name], k = cfg.pk || "id";
-        sb.from(cfg.table).delete().eq(k, ed.row[k]).then(function (r) { if (r.error) return toast("No se pudo borrar: " + r.error.message); closeForm(); toast("Borrado"); load(ed.name).then(render); });
+        db.from(cfg.table).delete().eq(k, ed.row[k]).then(function (r) { if (r.error) return toast("No se pudo borrar: " + r.error.message); closeForm(); toast("Borrado"); load(ed.name).then(render); });
         break;
       case "sendAviso":
         var pr = v.split("|"), txt = $("#avisoTxt").value.trim(); if (!txt) return;
-        sb.from("avisos").insert({ texto: txt, tipo: "horario", app: pr[0], hasta: new Date(pr[1] + "T23:59:00-03:00").toISOString(), autor: S.user.email }).then(function (r) { if (r.error) return toast(r.error.message); closeForm(); toast("Aviso enviado a todos"); });
+        db.from("avisos").insert({ texto: txt, tipo: "horario", app: pr[0], hasta: new Date(pr[1] + "T23:59:00-03:00").toISOString(), autor: S.user.email }).then(function (r) { if (r.error) return toast(r.error.message); closeForm(); toast("Aviso enviado a todos"); });
         break;
       case "copyLink": case "waLink": case "verComo":
         e.stopPropagation();
@@ -647,11 +722,11 @@
       case "pickCultoP": S.culto = v; loadOrden().then(render); break;
       case "newOC": openOC(null); break;
       case "editOC": if (e.target.closest("button")) return; openOC((S.rows.orden || []).filter(function (x) { return x.id === v; })[0]); break;
-      case "delOC": if (!confirm("¿Borrar este momento?")) return; sb.from("orden_culto").delete().eq("id", v).then(function () { closeForm(); loadOrden().then(render); }); break;
+      case "delOC": if (!confirm("¿Borrar este momento?")) return; db.from("orden_culto").delete().eq("id", v).then(function () { closeForm(); loadOrden().then(render); }); break;
       case "doneOC":
         e.stopPropagation();
         var it = (S.rows.orden || []).filter(function (x) { return x.id === v; })[0]; if (!it) return;
-        it.hecho = !it.hecho; render(); sb.from("orden_culto").update({ hecho: it.hecho }).eq("id", v).then(function () {}); break;
+        it.hecho = !it.hecho; render(); db.from("orden_culto").update({ hecho: it.hecho }).eq("id", v).then(function () {}); break;
       case "upOC": e.stopPropagation(); moveOC(v, -1); break;
       case "downOC": e.stopPropagation(); moveOC(v, 1); break;
       case "pulpito": openPulpito(); break;
@@ -659,7 +734,7 @@
       case "iniciar": setInicio(new Date()); break;
       case "reiniciar": if (confirm("¿Volver a la pantalla de bienvenida y reiniciar el cronómetro?")) setInicio(null); break;
       case "newPerdido": openPerdido(); break;
-      case "perdidoOk": sb.from("avisos").update({ activo: false }).eq("id", v).then(function () { toast("Listo, ya no aparece en las apps"); go(S.view); }); break;
+      case "perdidoOk": db.from("avisos").update({ activo: false }).eq("id", v).then(function () { toast("Listo, ya no aparece en las apps"); go(S.view); }); break;
     }
   });
   document.addEventListener("keydown", function (e) {
@@ -668,6 +743,16 @@
   });
   document.addEventListener("submit", function (e) {
     var f = e.target; e.preventDefault();
+    if (f.id === "secForm") {
+      sb.rpc("sec_entrar", { p_codigo: f.codigo.value.trim() }).then(function (r) {
+        var d = r.data;
+        if (d && d.token) { try { localStorage.setItem("sec_token", d.token); } catch (e) {} S.msg = ""; secEntrar(); return; }
+        S.msgBad = true;
+        S.msg = r.error ? "No hay conexión. Probá de nuevo." : d && d.bloqueado ? "Probaste muchas veces. Esperá " + d.bloqueado + " minutos y volvé a intentar." : "Ese código no es. Probá de nuevo.";
+        render();
+      });
+      return;
+    }
     if (f.id === "loginForm") {
       var email = f.email.value.trim(), pass = f.pass.value;
       var p = S.signup ? sb.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: location.href.split("#")[0] } }) : sb.auth.signInWithPassword({ email: email, password: pass });
@@ -678,23 +763,23 @@
       });
     } else if (f.id === "editForm") save(f);
     else if (f.id === "ajForm") {
-      var ups = (S.rows.ajustes || []).filter(function (r) { return f.elements[r.clave] && f.elements[r.clave].value !== r.valor; }).map(function (r) { return sb.from("ajustes").update({ valor: f.elements[r.clave].value.trim() }).eq("clave", r.clave); });
+      var ups = (S.rows.ajustes || []).filter(function (r) { return f.elements[r.clave] && f.elements[r.clave].value !== r.valor; }).map(function (r) { return db.from("ajustes").update({ valor: f.elements[r.clave].value.trim() }).eq("clave", r.clave); });
       Promise.all(ups).then(function () { toast(ups.length ? "Ajustes guardados" : "No hubo cambios"); go("ajustes"); });
     } else if (f.id === "ocForm") {
       var d = { titulo: f.titulo.value.trim(), responsable: f.responsable.value.trim(), detalle: f.detalle.value.trim() };
-      var q = S.editingOC ? sb.from("orden_culto").update(d).eq("id", S.editingOC.id) : sb.from("orden_culto").insert(Object.assign(d, { culto: S.culto, orden: (S.rows.orden || []).length }));
+      var q = S.editingOC ? db.from("orden_culto").update(d).eq("id", S.editingOC.id) : db.from("orden_culto").insert(Object.assign(d, { culto: S.culto, orden: (S.rows.orden || []).length }));
       q.then(function (r) { if (r.error) return toast(r.error.message); closeForm(); loadOrden().then(render); });
     } else if (f.dataset.culto) {
       var n = function (k) { var x = f.elements[k].value.trim(); return x === "" ? null : Number(x.replace(",", ".")); };
-      sb.from("registro_culto").upsert({ culto: f.dataset.culto, asistencia: n("asistencia"), ofrenda: n("ofrenda"), llenos: n("llenos"), promesas: n("promesas"), notas: f.elements.notas.value.trim() }, { onConflict: "culto" })
+      db.from("registro_culto").upsert({ culto: f.dataset.culto, asistencia: n("asistencia"), ofrenda: n("ofrenda"), llenos: n("llenos"), promesas: n("promesas"), notas: f.elements.notas.value.trim() }, { onConflict: "culto" })
         .then(function (r) { if (r.error) return toast(r.error.message); toast("Datos del culto guardados"); go("registro"); });
     } else if (f.id === "perdForm") {
       var dp = { texto: f.texto.value.trim(), tipo: f.tipo.value, app: "ambas", autor: S.user.email };
-      confirmarAviso(dp.texto, "ambas", function () { sb.from("avisos").insert(dp).then(function (r) { if (r.error) return toast(r.error.message); closeForm(); toast("Publicado en las apps"); go("perdidos"); }); });
+      confirmarAviso(dp.texto, "ambas", function () { db.from("avisos").insert(dp).then(function (r) { if (r.error) return toast(r.error.message); closeForm(); toast("Publicado en las apps"); go("perdidos"); }); });
     } else if (f.id === "avisoSecForm") {
       var da = { texto: f.texto.value.trim(), app: f.app.value, tipo: f.tipo.value, autor: S.user.email };
       if (!da.texto) return;
-      confirmarAviso(da.texto, da.app, function () { sb.from("avisos").insert(da).then(function (r) { if (r.error) return toast(r.error.message); toast("Aviso publicado"); go("avisosSec"); }); });
+      confirmarAviso(da.texto, da.app, function () { db.from("avisos").insert(da).then(function (r) { if (r.error) return toast(r.error.message); toast("Aviso publicado"); go("avisosSec"); }); });
     }
   });
 
@@ -702,11 +787,12 @@
   function afterAuth(session) {
     S.user = session ? session.user : null; S.msg = "";
     if (!S.user) { render(); return; }
-    sb.from("staff").select("rol,nombre").eq("email", S.user.email.toLowerCase()).maybeSingle().then(function (r) {
+    db.from("staff").select("rol,nombre").eq("email", S.user.email.toLowerCase()).maybeSingle().then(function (r) {
       S.rol = r.data ? r.data.rol : null; S.nombre = r.data ? r.data.nombre : "";
       S.view = "home"; render();
     });
   }
-  sb.auth.getSession().then(function (r) { afterAuth(r.data.session); });
+  if (SEC) { if (secToken()) secEntrar(); }
+  else sb.auth.getSession().then(function (r) { afterAuth(r.data.session); });
   render();
 })();
