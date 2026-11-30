@@ -210,3 +210,9 @@ blockquote { background: var(--sand); border-radius: 14px; padding: 14px; text-a
 @keyframes llego { 0% { transform: scale(1.03); background: #10351F; } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pp-list li.upd { animation: none; } }
 .tr.upd { border-color: #3FBF7F !important; box-shadow: inset 4px 0 0 #3FBF7F; }
+/* Flechita para volver al momento actual (la lista nunca se mueve sola) */
+.pp-jump { position: absolute; right: 26px; bottom: 26px; z-index: 5; display: inline-flex; align-items: center; gap: 10px; background: #fff; color: #1A0B09; font-family: var(--text); font-weight: 700; font-size: 17px; padding: 14px 22px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.pp-jump svg { width: 26px; height: 26px; }
+.pp-jump.up svg { transform: rotate(180deg); }
+.pp-jump[hidden] { display: none; }
+.pulpito.run { position: fixed; }

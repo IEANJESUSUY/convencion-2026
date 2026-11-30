@@ -344,7 +344,13 @@
   /* ---------------- Pantallas ---------------- */
   function render() {
     var app = $("#app");
-    if (S.pulpito) { app.innerHTML = pulpitoHTML(); afterPulpito(); return; }
+    if (S.pulpito) {
+      // se redibuja sin mover la lista: queda donde la dejó la persona
+      var prev = $(".pp-list"), top = prev ? prev.scrollTop : 0;
+      app.innerHTML = pulpitoHTML();
+      var nl = $(".pp-list"); if (nl) nl.scrollTop = top;
+      afterPulpito(); return;
+    }
     if (!S.user) { app.innerHTML = loginHTML(); return; }
     if (!S.rol) { app.innerHTML = topHTML() + '<main><div class="login"><h2>Sin acceso</h2><p>Tu correo (' + esc(S.user.email) + ') todavía no está en el equipo. Pedile a Administración que te agregue en <b>Equipo</b> y volvé a entrar.</p><button class="btn" data-a="logout">Salir</button></div></main>'; return; }
     if (PANEL === "admin" && !esAdmin()) { app.innerHTML = topHTML() + '<main><div class="login"><h2>Este link es de Administración</h2><p>Tu acceso es de <b>Secretaría</b>. Entrá por el link de Secretaría.</p><a class="btn orange" href="' + ROOT + 'secretaria/">Ir a Secretaría</a> <button class="btn" data-a="logout">Salir</button></div></main>'; return; }
@@ -604,9 +610,23 @@
       '<div class="pp-btns"><button data-a="closePulpito">Salir</button><button data-a="reiniciar">Reiniciar cronómetro</button></div></div></aside>' +
       '<ol class="pp-list">' + (items.length ? items.map(function (it, i) {
         return '<li class="' + (it.hecho ? "done" : i === cur ? "now" : "") + (S.upd[it.id] ? " upd" : "") + '" data-a="doneOC" data-v="' + it.id + '"><span class="k">' + (i + 1) + "</span><div><b>" + esc(it.titulo) + "</b>" + (it.responsable ? '<span class="resp">' + esc(it.responsable) + "</span>" : "") + (it.detalle ? '<span class="obs">' + esc(it.detalle) + "</span>" : "") + "</div>" + (S.upd[it.id] ? '<span class="updb">Actualizado</span>' : "") + "</li>";
-      }).join("") : "<li><div><b>Todavía no hay orden cargado para este culto.</b></div></li>") + "</ol></div>";
+      }).join("") : "<li><div><b>Todavía no hay orden cargado para este culto.</b></div></li>") + "</ol>" +
+      '<button id="ppJump" class="pp-jump" data-a="ppJump" hidden aria-label="Ir al momento actual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span>Momento actual</span></button></div>';
   }
-  function afterPulpito() { var n = $(".pp-list li.now"); if (n) n.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  /* Nunca se mueve sola. Si el momento actual no se ve, aparece una flechita para ir a él. */
+  function afterPulpito() {
+    var l = $(".pp-list"); if (!l) return;
+    l.onscroll = flechaPulpito; flechaPulpito();
+  }
+  function flechaPulpito() {
+    var l = $(".pp-list"), n = $(".pp-list li.now"), b = $("#ppJump"); if (!l || !b) return;
+    if (!n) { b.hidden = true; return; }
+    var lr = l.getBoundingClientRect(), nr = n.getBoundingClientRect();
+    var arriba = nr.bottom < lr.top + 40, abajo = nr.top > lr.bottom - 40;
+    b.hidden = !(arriba || abajo);
+    b.className = "pp-jump " + (arriba ? "up" : "down");
+  }
+  function irAlActual() { var n = $(".pp-list li.now"); if (n) n.scrollIntoView({ block: "center", behavior: "smooth" }); }
   function openPulpito() {
     S.pulpito = true; render();
     try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {}
@@ -754,6 +774,7 @@
       case "upOC": e.stopPropagation(); moveOC(v, -1); break;
       case "downOC": e.stopPropagation(); moveOC(v, 1); break;
       case "pulpito": openPulpito(); break;
+      case "ppJump": irAlActual(); break;
       case "closePulpito": closePulpito(); break;
       case "iniciar": setInicio(new Date()); break;
       case "reiniciar": if (confirm("¿Volver a la pantalla de bienvenida y reiniciar el cronómetro?")) setInicio(null); break;
