@@ -457,11 +457,8 @@
       '<img class="cover-logo fade" src="' + esc(D.evento.logo) + '" alt="' + esc(D.evento.iglesia) + '"><div class="cover-in" id="countdown">' + countdownHTML() + "</div></section>";
     (D.avisos || []).forEach(function (av) { h += '<div class="notice">' + esc(av.texto) + "</div>"; });
     h += '<div class="pad">';
-    if (eventOver()) h += blk(thanksHTML());
+    if (eventOver()) { h += blk(encuestaHTML()); h += blk(thanksHTML()); }
     else if (D.evento.fotosAntes && NOW() >= new Date(dateObj(D.evento.inicio).getTime() - 864e5)) h += blk(photosHTML());
-    // Si lo abren desde el navegador: invitación a instalar la app (se puede posponer 2 días)
-    var inst = installCardHTML();
-    if (inst) h += blk(inst);
     var prep = prepHTML();    if (prep) h += blk(prep);
     var ahora = ahoraHTML();
     if (ahora) h += blk(ahora);
@@ -517,12 +514,58 @@
     return '<button class="row" id="offRow" data-a="offline">' + I.save + '<span class="txt">' + (S.offlineReady && !dl ? T("offRedo") : T("offBtn")) + "<small>" + sub + "</small></span>" + (S.offlineReady && !dl ? '<span class="end" style="color:var(--green)">✓</span>' : "") + "</button>";
   }
   function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
-  function installCardHTML() {
+  /* Ventanita para instalar la app: sale sola después del tutorial y del paseo guiado
+     (o al abrir el portal desde el navegador). Con la X se cierra y vuelve a salir al día siguiente. */
+  function puedeInstalar() {
     var movil = installEvt || isIOS() || /Android/i.test(navigator.userAgent);
-    if (isStandalone() || !movil || (store.get("instLater") || 0) > Date.now()) return "";
-    return '<div class="inst-card"><div class="ic">' + I.device + '</div><div class="tx"><b>' + LT("Instalá la app en tu celular", "Instale o app no seu celular") + "</b><p>" +
-      LT("Te recomendamos instalarla para vivir mejor la convención: te llegan los avisos y funciona sin internet. Son pasos simples.", "Recomendamos instalar para viver melhor a convenção: você recebe os avisos e funciona sem internet. São passos simples.") +
-      '</p><div class="acts"><button class="btn btn-primary press" data-a="install">' + LT("Instalar", "Instalar") + '</button><button class="link" data-a="instLater">' + LT("Ahora no", "Agora não") + "</button></div></div></div>";
+    return !isStandalone() && !!movil && (store.get("instLater") || 0) <= Date.now();
+  }
+  var instPopHecho = false;
+  function installPop() {
+    if (instPopHecho || S.view !== "app" || tour || document.getElementById("modal") || !puedeInstalar()) return;
+    instPopHecho = true;
+    var bg = document.createElement("div");
+    bg.className = "modal-bg"; bg.id = "modal";
+    bg.innerHTML = '<div class="modal inst-pop" role="dialog" aria-modal="true" aria-labelledby="instPopT"><button class="pop-x" aria-label="' + T("close") + '" data-a="instLater">' + I.x + "</button>" +
+      '<span class="ic">' + I.device + '</span><h3 id="instPopT">' + LT("Descargá la aplicación", "Baixe o aplicativo") + "</h3><p>" +
+      LT("Instalala en tu celular para vivir mejor la convención: te llegan los avisos y funciona sin internet.", "Instale no seu celular para viver melhor a convenção: você recebe os avisos e funciona sem internet.") +
+      '</p><button class="btn btn-primary press" data-a="install">' + LT("Instalar la app", "Instalar o app") + "</button></div>";
+    bg.addEventListener("click", function (e) { if (e.target === bg) { store.set("instLater", Date.now() + 864e5); closeModal(); } });
+    $app.appendChild(bg);
+  }
+
+  /* Encuesta del final: primero la convención, después la aplicación */
+  function estrellas(k) {
+    var v = S.enc[k] || 0, s = "";
+    for (var n = 1; n <= 5; n++) s += '<button class="star' + (n <= v ? " on" : "") + '" data-a="rate" data-v="' + k + ":" + n + '" aria-label="' + n + LT(" de 5", " de 5") + '">★</button>';
+    return '<div class="stars" data-k="' + k + '">' + s + "</div>";
+  }
+  function encuestaHTML() {
+    S.enc = S.enc || {};
+    if (store.get("encuesta")) return '<section class="enc-card enc-ok"><span class="enc-ico">✓</span><div><h2>' + LT("¡Gracias por tu opinión!", "Obrigado pela sua opinião!") + "</h2><p>" + LT("Nos ayuda a preparar mejor la próxima convención.", "Nos ajuda a preparar melhor a próxima convenção.") + "</p></div></section>";
+    var paso = S.encPaso || 1, h = '<section class="enc-card"><small class="enc-k">' + LT("Tu opinión", "Sua opinião") + " · " + paso + " " + LT("de", "de") + " 2</small>";
+    if (paso === 1) h += "<h2>" + LT("Calificá la convención", "Avalie a convenção") + "</h2><p>" + LT("Del 1 al 5, ¿cómo viviste la convención?", "De 1 a 5, como foi a convenção para você?") + "</p>" + estrellas("conv") +
+      '<label class="enc-f"><span>' + LT("Recomendaciones", "Recomendações") + '</span><textarea id="encTxt" rows="3" placeholder="' + LT("Por ejemplo: que la próxima convención tenga una entrada para personas con discapacidad.", "Por exemplo: que a próxima convenção tenha uma entrada para pessoas com deficiência.") + '">' + esc(S.enc.conv_txt || "") + "</textarea></label>" +
+      '<button class="btn btn-primary press" data-a="encNext">' + LT("Siguiente", "Próximo") + "</button>";
+    else h += "<h2>" + LT("Calificá la aplicación", "Avalie o aplicativo") + "</h2><p>" + LT("Del 1 al 5, ¿cómo te funcionó esta aplicación?", "De 1 a 5, como este aplicativo funcionou para você?") + "</p>" + estrellas("app_nota") +
+      '<label class="enc-f"><span>' + LT("Recomendaciones", "Recomendações") + '</span><textarea id="encTxt" rows="3" placeholder="' + LT("¿Qué le agregarías o mejorarías?", "O que você acrescentaria ou melhoraria?") + '">' + esc(S.enc.app_txt || "") + "</textarea></label>" +
+      '<div class="enc-acts"><button class="link" data-a="encBack">' + LT("Volver", "Voltar") + '</button><button class="btn btn-primary press" data-a="encSend">' + LT("Enviar", "Enviar") + "</button></div>";
+    return h + '<p class="enc-err" id="encErr" role="alert"></p></section>';
+  }
+  function encRedraw() { var s = document.querySelector(".enc-card"); if (s) s.outerHTML = encuestaHTML(); }
+  function encErr(t) { var e = document.getElementById("encErr"); if (e) e.textContent = t; }
+  function encGuardarTxt(k) { var t = document.getElementById("encTxt"); if (t) S.enc[k] = t.value; }
+  function encSend() {
+    encGuardarTxt("app_txt");
+    if (!S.enc.app_nota) return encErr(LT("Tocá una estrella para calificar.", "Toque uma estrela para avaliar."));
+    if (!window.DB_ENCUESTA) return encErr(LT("No se pudo enviar.", "Não foi possível enviar."));
+    var b = document.querySelector('[data-a="encSend"]'); if (b) { b.disabled = true; b.textContent = LT("Enviando…", "Enviando…"); }
+    var p = person();
+    window.DB_ENCUESTA({ quien: p ? p.nombre : "", conv: S.enc.conv, conv_txt: S.enc.conv_txt || "", app_nota: S.enc.app_nota, app_txt: S.enc.app_txt || "" }).then(function (ok) {
+      if (ok) { store.set("encuesta", true); encRedraw(); return; }
+      if (b) { b.disabled = false; b.textContent = LT("Enviar", "Enviar"); }
+      encErr(LT("No se pudo enviar. Revisá tu conexión e intentá de nuevo.", "Não foi possível enviar. Verifique sua conexão e tente de novo."));
+    });
   }
   function isStandalone() { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
   function installRow() {
@@ -835,11 +878,20 @@
       h += '<div class="' + cls + ' rise" style="--i:' + i + '"><div class="t">' + (t ? esc(it.hora) : it.sortH ? '<span class="antes">' + LT("Antes", "Antes") + "</span>" : "—") + (it.fin ? "<small>" + esc(it.fin) + "</small>" : "") + "</div><div>" +
         '<div class="k">' + (it.mine ? T("mine") : T("tipo_" + it.tipo)) + (isNow ? '<span class="now">' + T("now") + "</span>" : "") + "</div>" +
         "<h3>" + esc(it.titulo) + (t || !it.hora ? "" : " · " + esc(it.hora)) + "</h3>" +
-        (it.equipo ? '<div class="team">' + esc(it.equipo) + "</div>" : "") + (it.nota ? '<div class="note">' + esc(it.nota) + "</div>" : "") +
+        (it.equipo && !(it.nota && it.nota.indexOf(it.equipo) >= 0) ? '<div class="team">' + esc(it.equipo) + "</div>" : "") + (it.nota ? '<div class="note' + (it.tipo === "culto" ? " culto-desc" : "") + '">' + esc(it.nota) + "</div>" : "") +
+        (it.puntos && it.puntos.length ? puntosHTML(it.puntos) : "") +
         (pl ? '<button class="where" data-a="seeMap" data-v="' + pl.id + '">' + I.pin + esc(pl.nombre) + "</button>" : "") +
         (pl && pl.cat === "iglesia" && pl.foto ? '<button class="church-thumb press" data-a="seeMap" data-v="' + pl.id + '"><img src="' + pl.foto + '" alt="' + esc(pl.nombre) + '"></button>' : "") + "</div></div>";
     });
     return h + "</div></div>";
+  }
+
+  // «Este culto contará con»: los momentos más importantes, cada uno en su cuadrito
+  function puntosHTML(list) {
+    return '<div class="puntos"><small>' + LT("Este culto contará con", "Este culto contará com") + "</small><ul>" + list.map(function (s) {
+      var i = s.indexOf(" · "), t = i > 0 ? s.slice(0, i) : s, d = i > 0 ? s.slice(i + 3) : "";
+      return "<li><b>" + esc(t) + "</b>" + (d ? "<span>" + esc(d) + "</span>" : "") + "</li>";
+    }).join("") + "</ul></div>";
   }
 
   /* ----- Contactos ----- */
@@ -1270,6 +1322,7 @@
     el.classList.remove("on"); setTimeout(function () { el.remove(); }, 450);
     store.set("tourDone_" + S.personId, true);
     S.prevTab = S.tab; S.tab = "inicio"; S.place = null; render();
+    setTimeout(installPop, 1200);
   }
   window.addEventListener("resize", function () { if (tour && tour.steps[tour.i]) { var st = tour.steps[tour.i], t = st.sel ? document.querySelector(st.sel) : null; if (t && st.up) t = t.closest(st.up) || t; placeTour(t, st); } });
 
@@ -1531,8 +1584,16 @@
       case "showTut": S.view = "tutorial"; render(); break;
       case "tour": startTour(); break;
       case "offline": saveOffline(); break;
-      case "install": doInstall(); break;
-      case "instLater": store.set("instLater", Date.now() + 2 * 864e5); render(); break;
+      case "install": closeModal(); doInstall(); break;
+      case "instLater": store.set("instLater", Date.now() + 864e5); closeModal(); break;
+      case "rate":
+        var rp = v.split(":"); S.enc[rp[0]] = +rp[1];
+        var sb = document.querySelectorAll('.stars[data-k="' + rp[0] + '"] .star');
+        for (var q = 0; q < sb.length; q++) sb[q].classList.toggle("on", q < +rp[1]);
+        encErr(""); break;
+      case "encNext": encGuardarTxt("conv_txt"); if (!S.enc.conv) { encErr(LT("Tocá una estrella para calificar.", "Toque uma estrela para avaliar.")); break; } S.encPaso = 2; encRedraw(); break;
+      case "encBack": encGuardarTxt("app_txt"); S.encPaso = 1; encRedraw(); break;
+      case "encSend": encSend(); break;
       case "share": shareInvite(); break;
       case "pviewGo": closeModal(); S.prevTab = S.tab; S.tab = "programa"; S.progView = v; render(); break;
       case "waCons": openCons(); break;
@@ -1549,7 +1610,7 @@
         break;
     }
   });
-  function endTutorial() { store.set("seen_" + S.personId, true); S.view = "app"; S.tab = "inicio"; render(); if (!store.get("tourDone_" + S.personId)) setTimeout(startTour, 900); }
+  function endTutorial() { store.set("seen_" + S.personId, true); S.view = "app"; S.tab = "inicio"; render(); if (!store.get("tourDone_" + S.personId)) setTimeout(startTour, 900); else setTimeout(installPop, 1200); }
 
   document.addEventListener("keydown", function (e) {
     if (S.view !== "pin") return;
@@ -1629,6 +1690,7 @@
   if (irM && irM[1] === "musica") { S.tab = "programa"; S.progView = "musica"; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   if (irM && TAB_ORDER.indexOf(irM[1]) >= 0) { S.tab = irM[1]; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   setTimeout(notifyCheck, 2500);
+  setTimeout(installPop, 3000);
   // Planilla en línea: si hay cambios, se redibuja con los datos nuevos
   function hojaChanged(nuevos) {
     if (S.personId && store.get("person") === S.personId && !full(S.personId)) { S.personId = null; store.del("person"); if (S.view !== "splash" && S.view !== "flags" && S.view !== "names" && S.view !== "pin") S.view = "flags"; }

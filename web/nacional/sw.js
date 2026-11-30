@@ -1,10 +1,10 @@
-/* Service worker de la versión nacional (alcance: /nacional/).
+﻿/* Service worker de la versiÃ³n nacional (alcance: /nacional/).
    Igual que el de delegaciones: archivos con internet primero, mapa guardado, avisos (../notif.js). */
 self.NOTIF_CACHE = "nac-meta";
 self.NOTIF_ICON = "../icons/icon-192.png";
 importScripts("../preparacion.js", "../notif.js");
 
-var SHELL = "nac-shell-v12";
+var SHELL = "nac-shell-v13";
 var TILES = "conv-tiles-v2"; // el mapa se comparte con el portal de delegaciones
 var FILES = ["./", "index.html", "nacional.css", "app.js", "data.js", "manifest.webmanifest",
   "../styles.css", "../fonts.css", "../musica.js", "../preparacion.js", "../db.js", "../notif.js", "../vendor/leaflet/leaflet.js", "../vendor/leaflet/leaflet.css",
@@ -62,7 +62,7 @@ function notifyDue() {
 self.addEventListener("periodicsync", function (e) { if (e.tag === "conv-avisos") e.waitUntil(notifyDue()); });
 self.addEventListener("push", function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Convención Nacional Uruguay 2026", { body: d.body || "", icon: "../icons/icon-192.png", data: { tab: d.tab || "inicio" } }));
+  e.waitUntil(self.registration.showNotification(d.title || "ConvenciÃ³n Nacional Uruguay 2026", { body: d.body || "", icon: "../icons/icon-192.png", data: { tab: d.tab || "inicio" } }));
 });
 self.addEventListener("message", function (e) { if (e.data === "avisos") e.waitUntil(notifyDue()); });
 self.addEventListener("notificationclick", function (e) {

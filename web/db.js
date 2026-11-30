@@ -74,6 +74,7 @@
         if (r.fin) it.fin = r.fin;
         if (r.equipo) it.equipo = r.equipo;
         if (r.nota) it.nota = r.nota;
+        if (r.puntos) it.puntos = String(r.puntos).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
         if (r.destino) it.destino = r.destino;
         if (r.destacado) it.destacado = true;
         return it;
@@ -193,6 +194,11 @@
   };
   window.DB_LOGOUT = function () { ls(CRED, null); if (cache) { delete cache.mio; ls(KEY, cache); apply(cache); } };
   window.DB_ON = true;
+  /* Encuesta del final: calificación de la convención y de la app */
+  window.DB_ENCUESTA = function (d) {
+    d.app = APP;
+    return limit(rpc("enviar_encuesta", { p_datos: d }), 12000).then(function (r) { return r === true; }).catch(function () { return false; });
+  };
 
   // Link personal: ?g=br1&c=1234 entra directo a ese grupo
   var m = /[?&]g=([\w-]+)&c=(\d+)/.exec(location.search);

@@ -132,6 +132,7 @@
         { k: "fecha", l: "Día", type: "date", half: true, req: true }, { k: "tipo", l: "Tipo", type: "select", opts: TIPOS_P, half: true },
         { k: "hora", l: "Empieza", type: "time", half: true, help: "vacío = sin hora" }, { k: "fin", l: "Termina", type: "time", half: true, help: "aprox." },
         { k: "nota", l: "Descripción", type: "textarea", help: "lo que ven los hermanos" },
+        { k: "puntos", l: "Este culto contará con", type: "textarea", help: "un punto por renglón · «Título · detalle» (solo para cultos)" },
         { k: "equipo", l: "Quién lo dirige" },
         { k: "lugar", l: "Dónde", type: "select", opts: LUGARES, half: true }, { k: "app", l: "Lo ven", type: "select", opts: APPS, half: true },
         { k: "quienes", l: "Para quién (delegaciones)", type: "select", opts: QUIENES, help: "ej: el desayuno del domingo es distinto para los del hotel" },
@@ -271,6 +272,23 @@
         { l: "Tipo", v: function (r) { return '<span class="chip ' + (r.tipo === "problema" ? "r" : "o") + '">' + esc(lab(TIPOS_N, r.tipo)) + "</span>"; } },
         { l: "Estado", v: function (r) { return r.resuelto ? '<span class="chip g">Resuelto</span>' : "Pendiente"; } }
       ]
+    },
+    encuestas: {
+      table: "encuestas", name: "Encuesta final", one: "respuesta", order: [["creado", false]], soloVer: true,
+      lead: "Lo que respondieron los hermanos al terminar la convención: la nota de la convención y de la app (del 1 al 5) y sus recomendaciones.",
+      fields: [],
+      resumen: function (rows) {
+        function prom(k) { var v = rows.map(function (r) { return r[k]; }).filter(Boolean); return v.length ? (v.reduce(function (a, b) { return a + b; }, 0) / v.length).toFixed(1).replace(".", ",") : "—"; }
+        return '<div class="enc-sum"><div><small>Respuestas</small><b>' + rows.length + "</b></div><div><small>Convención</small><b>" + prom("conv") + " ★</b></div><div><small>Aplicación</small><b>" + prom("app_nota") + " ★</b></div></div>";
+      },
+      cols: [
+        { l: "Recomendaciones", c: "main", v: function (r) {
+          return "<b>" + esc(r.quien || "Sin nombre") + '</b><span class="sub">' + esc(r.app === "nacional" ? "Iglesias" : "Delegaciones") + " · " + esc(new Date(r.creado).toLocaleString("es-UY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "</span>" +
+            (r.conv_txt ? '<span class="sub"><b>Convención:</b> ' + esc(r.conv_txt) + "</span>" : "") + (r.app_txt ? '<span class="sub"><b>App:</b> ' + esc(r.app_txt) + "</span>" : "");
+        } },
+        { l: "Convención", v: function (r) { return r.conv ? r.conv + " ★" : "—"; } },
+        { l: "App", v: function (r) { return r.app_nota ? r.app_nota + " ★" : "—"; } }
+      ]
     }
   };
 
@@ -291,6 +309,7 @@
       { v: "alojamientos", i: "bed", t: "Hospedajes", d: "Hotel, casas e iglesias" },
       { v: "contactos", i: "phone", t: "Contactos", d: "El equipo que ven las delegaciones" },
       { v: "iglesias", i: "church", t: "Iglesias", d: "Pastores y direcciones" },
+      { v: "encuestas", i: "chart", t: "Encuesta final", d: "Calificaciones y recomendaciones" },
       { v: "ajustes", i: "gear", t: "Ajustes", d: "Números, lema y modo prueba" },
       { v: "staff", i: "key", t: "Equipo", d: "Quién entra al panel", sup: true }
     ]
@@ -401,7 +420,7 @@
     if (t === "avisosSec") return avisosSecHTML();
     var cfg = T[t], rows = S.rows[t];
     if (!rows) return '<div class="empty">Cargando…</div>';
-    var h = '<p class="lead">' + esc(cfg.lead) + '</p><div class="bar"><button class="btn orange" data-a="new">' + I.plus + " Agregar " + esc(cfg.one) + "</button></div>";
+    var h = '<p class="lead">' + esc(cfg.lead) + "</p>" + (cfg.soloVer ? (cfg.resumen ? cfg.resumen(rows) : "") : '<div class="bar"><button class="btn orange" data-a="new">' + I.plus + " Agregar " + esc(cfg.one) + "</button></div>");
     if (!rows.length) return h + '<div class="empty">Todavía no hay nada acá.</div>';
     if (cfg.group) {
       var groups = {}, orderG = [];
@@ -416,7 +435,7 @@
     var tpl = "48px " + cols.map(function (c) { return c.c === "main" ? "minmax(220px, 2.4fr)" : c.c === "time" ? "84px" : c.c === "acts" ? "auto" : "minmax(90px, 1fr)"; }).join(" ");
     var h = '<div class="tbl" style="--cols:' + tpl + '"><div class="tr th"><span>#</span>' + cols.map(function (c) { return "<span>" + esc(c.l) + "</span>"; }).join("") + "</div>";
     rows.forEach(function (r, i) {
-      h += '<div class="tr" data-a="edit" data-v="' + esc(r[pk]) + '" role="button" tabindex="0"><span class="num">' + (i + 1) + "</span>" +
+      h += '<div class="tr"' + (cfg.soloVer ? "" : ' data-a="edit" data-v="' + esc(r[pk]) + '" role="button" tabindex="0"') + '><span class="num">' + (i + 1) + "</span>" +
         cols.map(function (c) { return '<span class="td ' + (c.c || "") + '"' + (c.l && c.c !== "main" && c.c !== "time" ? ' data-l="' + esc(c.l) + '"' : "") + ">" + c.v(r) + "</span>"; }).join("") + "</div>";
     });
     return h + "</div>";

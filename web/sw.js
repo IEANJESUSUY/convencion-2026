@@ -1,11 +1,11 @@
-/* Service worker: hace que la web funcione sin internet y muestra los avisos.
+﻿/* Service worker: hace que la web funcione sin internet y muestra los avisos.
    - Archivos de la app: primero intenta internet (para recibir cambios), si no hay usa la copia guardada.
    - Mapa: usa la copia guardada si existe; si no, la descarga y la guarda.
    - Avisos: ver notif.js. */
 importScripts("preparacion.js", "notif.js");
 
-var SHELL = "conv-shell-v16";
-var TILES = "conv-tiles-v2"; // v2: se descarta lo guardado antes (incluía imágenes de "Access blocked")
+var SHELL = "conv-shell-v17";
+var TILES = "conv-tiles-v2"; // v2: se descarta lo guardado antes (incluÃ­a imÃ¡genes de "Access blocked")
 var META = "conv-meta";      // persona, idioma y avisos ya mostrados
 var FILES = ["./", "index.html", "styles.css", "fonts.css", "app.js", "data.js", "musica.js", "preparacion.js", "db.js", "notif.js", "manifest.webmanifest", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
     "icons/icon-192.png", "icons/icon-512.png", "fonts/oswald-300_600.woff2", "fonts/poppins-400.woff2", "fonts/poppins-500.woff2", "fonts/poppins-600.woff2", "fonts/poppins-700.woff2",
@@ -32,7 +32,7 @@ self.addEventListener("fetch", function (e) {
       return c.match(req.url).then(function (hit) {
         if (hit) return hit;
         return fetch(req).then(function (res) {
-          // guardar solo respuestas buenas, nunca páginas de error o bloqueo
+          // guardar solo respuestas buenas, nunca pÃ¡ginas de error o bloqueo
           if (res.ok) c.put(req.url, res.clone());
           return res;
         });
@@ -54,7 +54,7 @@ self.addEventListener("fetch", function (e) {
 });
 
 /* ---------------- Avisos ---------------- */
-// Lee los datos más nuevos (internet o copia guardada) sin depender de la página abierta
+// Lee los datos mÃ¡s nuevos (internet o copia guardada) sin depender de la pÃ¡gina abierta
 function loadData() {
   return fetch("data.js", { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r; })
     .catch(function () { return caches.match("data.js", { ignoreSearch: true }); })
@@ -66,15 +66,15 @@ function notifyDue() {
     if (n) return self.registration.showNotification(n.title, self.CONV_NOTIF.options(n));
   }).catch(function () {});
 }
-// Android con el portal instalado: el teléfono despierta al portal de vez en cuando
+// Android con el portal instalado: el telÃ©fono despierta al portal de vez en cuando
 self.addEventListener("periodicsync", function (e) { if (e.tag === "conv-avisos") e.waitUntil(notifyDue()); });
-// Preparado para avisos enviados desde un servidor (si más adelante se agrega uno)
+// Preparado para avisos enviados desde un servidor (si mÃ¡s adelante se agrega uno)
 self.addEventListener("push", function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Convención Nacional Uruguay 2026", { body: d.body || "", icon: "icons/icon-192.png", data: { tab: d.tab || "inicio" } }));
+  e.waitUntil(self.registration.showNotification(d.title || "ConvenciÃ³n Nacional Uruguay 2026", { body: d.body || "", icon: "icons/icon-192.png", data: { tab: d.tab || "inicio" } }));
 });
 self.addEventListener("message", function (e) { if (e.data === "avisos") e.waitUntil(notifyDue()); });
-// Tocar el aviso abre el portal en la sección que corresponde
+// Tocar el aviso abre el portal en la secciÃ³n que corresponde
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
   var tab = (e.notification.data || {}).tab || "inicio";

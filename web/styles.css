@@ -745,3 +745,51 @@ h2.h { font-family: var(--display); font-weight: 400; font-size: 26px; text-tran
 .photos-card .wa-btn { margin-top: 14px; background: #25D366; color: #fff; font-size: 17px; min-height: 50px; }
 .photos-card .wa-btn:active { background: #1DA851; }
 .photos-card small { display: block; text-align: center; font-size: 12.5px; color: rgba(255,255,255,.6); margin-top: 8px; }
+
+/* ===================== Programa: descripción y «Este culto contará con» ===================== */
+.item.culto h3 { font-size: 19px; }
+.item .culto-desc { font-size: 14.5px; line-height: 1.45; color: rgba(255,255,255,.88); margin-top: 8px; }
+.puntos { margin-top: 14px; }
+.puntos small { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); margin-bottom: 8px; }
+.puntos ul { list-style: none; display: grid; gap: 6px; }
+.puntos li { padding: 9px 12px; background: rgba(255,255,255,.08); border-left: 3px solid var(--amber); border-radius: 4px 10px 10px 4px; }
+.puntos li b { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.puntos li span { display: block; font-size: 13px; line-height: 1.35; color: rgba(255,255,255,.72); margin-top: 2px; }
+.item:not(.culto) .puntos li { background: var(--sand); }
+.item:not(.culto) .puntos li span { color: var(--muted); }
+
+/* ===================== Ventanita para instalar la app ===================== */
+.modal-bg:has(.inst-pop) { align-items: center; justify-content: center; padding: 24px; }
+.modal.inst-pop { position: relative; max-width: 360px; border-radius: 22px; padding: 30px 24px 24px; text-align: center; animation: pop .34s var(--ease) both; background: linear-gradient(160deg, var(--maroon), var(--brick)); color: #fff; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.modal.inst-pop::before { display: none; }
+@keyframes pop { from { opacity: 0; transform: scale(.92) translateY(12px); } }
+.inst-pop .ic { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px; background: rgba(255,255,255,.12); display: grid; place-items: center; color: var(--amber); }
+.inst-pop .ic svg { width: 30px; height: 30px; }
+.inst-pop h3 { font-size: 30px; line-height: 1.05; }
+.inst-pop p { color: rgba(255,255,255,.85); }
+.inst-pop .btn { width: 100%; margin-top: 20px; background: var(--orange); }
+.pop-x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.85); background: rgba(255,255,255,.1); }
+.pop-x svg { width: 18px; height: 18px; }
+.pop-x:active { transform: scale(.9); }
+
+/* ===================== Encuesta del final ===================== */
+.enc-card { background: var(--paper); border-radius: var(--r); padding: 20px 18px; border: 1px solid var(--line); }
+.enc-k { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--orange-ink); }
+.enc-card h2 { font-family: var(--display); font-weight: 400; font-size: 26px; text-transform: uppercase; line-height: 1.05; margin-top: 4px; }
+.enc-card p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
+.stars { display: flex; gap: 4px; margin: 12px 0 6px; }
+.star { width: 48px; height: 48px; font-size: 36px; line-height: 1; color: #DCCFC2; transition: color .15s, transform .15s; }
+.star.on { color: var(--orange); }
+.star:active { transform: scale(.88); }
+.enc-f { display: block; margin-top: 10px; }
+.enc-f span { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+.enc-f textarea { width: 100%; min-height: 84px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; background: var(--cream); color: var(--ink); }
+.enc-card > .btn { width: 100%; margin-top: 14px; }
+.enc-acts { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.enc-acts .btn { flex: 1; }
+.enc-acts .link { padding: 10px 6px; font-weight: 600; color: var(--muted); }
+.enc-err { color: var(--danger); font-size: 13.5px; margin-top: 8px; min-height: 1em; }
+.enc-ok { display: flex; align-items: center; gap: 14px; }
+.enc-ico { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--orange); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 700; }
+.item .puntos { margin-left: -80px; }
+.puntos ul { padding: 0; margin: 0; }

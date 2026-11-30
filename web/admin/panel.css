@@ -216,3 +216,9 @@ blockquote { background: var(--sand); border-radius: 14px; padding: 14px; text-a
 .pp-jump.up svg { transform: rotate(180deg); }
 .pp-jump[hidden] { display: none; }
 .pulpito.run { position: fixed; }
+
+/* Encuesta final: resumen */
+.enc-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 16px; }
+.enc-sum div { background: var(--card, #fff); border: 1px solid rgba(0,0,0,.08); border-radius: 16px; padding: 14px 16px; }
+.enc-sum small { display: block; font-size: 12px; opacity: .7; text-transform: uppercase; letter-spacing: .06em; }
+.enc-sum b { font-size: 26px; }
