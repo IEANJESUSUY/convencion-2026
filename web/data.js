@@ -35,6 +35,7 @@ window.DATA = {
     logo: "img/logo.png",
     anterior: "Convención 2025 · «Llamados para servir»",
     emergencias: "911",
+    fotosAntes: true, // el día antes, el portal pide una foto preparándose
     // Al terminar la convención, el portal invita a mandar fotos y testimonios a este WhatsApp
     comunicaciones: { nombre: "Comunicaciones IEANJESÚS Uruguay", whatsapp: "+598 99 882 240" },
     // Oración y consejería: abre WhatsApp en privado con un pastor (número de ejemplo)

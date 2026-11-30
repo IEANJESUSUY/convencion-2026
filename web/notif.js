@@ -18,7 +18,7 @@
   function hm(d) { return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 
   function plan(D, pid, lang) {
-    var p = byId(D.personas, pid) || byId(D.iglesias, pid); if (!p) return [];
+    var p = byId(D.personas, pid) || byId(D.iglesias, pid) || (pid === "visita" ? { nombre: "Hermano" } : null); if (!p) return [];
     var pt = lang === "pt", out = [], name = p.saludo || first(p.nombre), los = !!p.saludo;
     function L(es, x) { return pt ? x : es; }
     function placeName(id) { var x = byId(D.lugares, id) || byId(D.alojamientos, id); return x ? x.nombre : ""; }
@@ -64,17 +64,18 @@
         1: [L("Mañana es nuestra convención", "Amanhã é a nossa convenção"), L("Repasá el coro lema y descansá. ¡Te esperamos! Dios te bendiga.", "Revise o coro tema e descanse. Esperamos você! Deus te abençoe."), "musica"]
       };
       Object.keys(noche).forEach(function (n) {
-        if (+n === 1 && D.evento.fotosAntes) return; // en la versión nacional ese día ya se piden las fotos
+        if (+n === 1 && D.evento.fotosAntes) return; // ese día, a las 17:00, ya se pide la foto
         var d = new Date(st); d.setDate(d.getDate() - n); d.setHours(20, 0, 0, 0);
         var x = noche[n];
         add("noche" + n, d, 3 * H, x[0], x[1], x[2]);
       });
     }
 
-    // Un día antes: pedir fotos de los preparativos (versión nacional)
+    // Un día antes, a las 17:00: pedir una foto preparándose (las dos versiones)
     if (D.evento.fotosAntes && first0) {
-      var fa = new Date(start(first0)); fa.setDate(fa.getDate() - 1); fa.setHours(18, 0, 0, 0);
-      add("fotos", fa, 6 * H, "Mandanos tus fotos", "¿Cómo van los preparativos? Mandanos una foto de tu iglesia preparándose para la convención. Tocá acá.", "inicio");
+      var fa = new Date(start(first0)); fa.setDate(fa.getDate() - 1); fa.setHours(17, 0, 0, 0);
+      if (D.nacional) add("fotos", fa, 6 * H, "Mandanos tus fotos", "¿Cómo van los preparativos? Mandanos una foto de tu iglesia preparándose para la convención. Tocá acá.", "inicio");
+      else add("fotos", fa, 6 * H, L("Mandanos tu foto", "Mande sua foto"), L("¿Cómo va la preparación? Mandanos una foto preparándote para la convención: el viaje, la valija, la familia lista. Tocá acá.", "Como vai a preparação? Mande uma foto se preparando para a convenção: a viagem, a mala, a família pronta. Toque aqui."), "inicio");
     }
 
     // Lo que hacemos hoy

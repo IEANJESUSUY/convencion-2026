@@ -458,6 +458,7 @@
     (D.avisos || []).forEach(function (av) { h += '<div class="notice">' + esc(av.texto) + "</div>"; });
     h += '<div class="pad">';
     if (eventOver()) h += blk(thanksHTML());
+    else if (D.evento.fotosAntes && NOW() >= new Date(dateObj(D.evento.inicio).getTime() - 864e5)) h += blk(photosHTML());
     // Si lo abren desde el navegador: invitación a instalar la app (se puede posponer 2 días)
     var inst = installCardHTML();
     if (inst) h += blk(inst);
@@ -538,6 +539,13 @@
     else sub = LT("Lo de hoy, los días que faltan y lo que sigue", "O de hoje, os dias que faltam e o que vem depois");
     return '<button class="row" data-a="notif">' + I.bell + '<span class="txt">' + (st === "granted" ? LT("Avisos", "Avisos") : LT("Activar avisos", "Ativar avisos")) + "<small>" + sub + "</small></span>" +
       (st === "granted" ? '<span class="end" style="color:var(--green)">✓</span>' : I.chev.replace("<svg", '<svg class="chev"')) + "</button>";
+  }
+  function photosHTML() {
+    var com = D.evento.comunicaciones, started = NOW() >= dateObj(D.evento.inicio);
+    return '<section class="photos-card"><span class="photos-ico">' + I.camera + "</span><div><h2>" + (started ? LT("Mandanos tus fotos", "Mande suas fotos") : LT("¿Cómo va la preparación?", "Como vai a preparação?")) + "</h2>" +
+      "<p>" + (started ? LT("Compartinos tus fotos y videos de la convención. Con ellos armamos el recuerdo de todos.", "Compartilhe suas fotos e vídeos da convenção. Com eles montamos a lembrança de todos.")
+        : LT("Mandanos una foto preparándote para la convención: el viaje, la valija, la familia lista para salir.", "Mande uma foto se preparando para a convenção: a viagem, a mala, a família pronta para sair.")) + "</p>" +
+      '<button class="btn wa-btn press" data-a="waCom">' + I.wa + LT("Enviar a Comunicaciones", "Enviar para Comunicações") + "</button><small>" + esc(com.nombre) + "</small></div></section>";
   }
   function eventOver() { return NOW() > dateObj(D.evento.fin, "18:00"); }
   function thanksHTML() {
@@ -1447,7 +1455,7 @@
     if (!("caches" in window)) return toast("Este navegador no permite guardar sin internet.");
     if (!navigator.onLine) return toast(T("offline"));
     S.dl = { done: 0, total: SHELL.length }; refreshOff();
-    caches.open("conv-shell-v15").then(function (shellC) {
+    caches.open("conv-shell-v16").then(function (shellC) {
       function step() { S.dl.done++; refreshOff(); }
       return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "reload" }).then(function (r) { if (r.ok) return shellC.put(u, r); }).catch(function () {}).then(step); }));
     }).then(function () {
