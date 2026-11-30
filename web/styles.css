@@ -827,3 +827,8 @@ h2.h { font-family: var(--display); font-weight: 400; font-size: 26px; text-tran
 .lang-opt:active { transform: scale(.97); border-color: var(--orange); }
 .profile-btn .avatar.av-foto { overflow: hidden; }
 .items > * { flex-shrink: 0; }
+
+/* Fotos de una actividad (ej. integración en San Carlos) */
+.act-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0 2px -80px; }
+.act-fotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; }
+

@@ -912,7 +912,8 @@
         '<div class="k">' + (it.mine ? T("mine") : T("tipo_" + it.tipo)) + (isNow ? '<span class="now">' + T("now") + "</span>" : "") + "</div>" +
         "<h3>" + esc(it.titulo) + (t || !it.hora ? "" : " · " + esc(it.hora)) + "</h3>" +
         (it.equipo && !(it.nota && it.nota.indexOf(it.equipo) >= 0) ? '<div class="team">' + esc(it.equipo) + "</div>" : "") + (it.nota ? '<div class="note' + (it.tipo === "culto" ? " culto-desc" : "") + '">' + esc(it.nota) + "</div>" : "") +
-        (it.puntos && it.puntos.length ? puntosHTML(it.puntos) : "") +
+        (it.puntos && it.puntos.length ? puntosHTML(it.puntos, it.tipo) : "") +
+        (it.fotos && it.fotos.length ? '<div class="act-fotos">' + it.fotos.map(function (f) { return '<img src="' + esc(f) + '" alt="" loading="lazy">'; }).join("") + "</div>" : "") +
         (pl ? '<button class="where" data-a="seeMap" data-v="' + pl.id + '">' + I.pin + esc(pl.nombre) + "</button>" : "") +
         (pl && pl.cat === "iglesia" && pl.foto ? '<button class="church-thumb press" data-a="seeMap" data-v="' + pl.id + '"><img src="' + pl.foto + '" alt="' + esc(pl.nombre) + '"></button>' : "") + "</div></div>";
     });
@@ -920,8 +921,8 @@
   }
 
   // «Este culto contará con»: los momentos más importantes, cada uno en su cuadrito
-  function puntosHTML(list) {
-    return '<div class="puntos"><small>' + LT("Este culto contará con", "Este culto contará com") + "</small><ul>" + list.map(function (s) {
+  function puntosHTML(list, tipo) {
+    return '<div class="puntos"><small>' + (tipo && tipo !== "culto" ? LT("Esta actividad contará con", "Esta atividade contará com") : LT("Este culto contará con", "Este culto contará com")) + "</small><ul>" + list.map(function (s) {
       var i = s.indexOf(" · "), t = i > 0 ? s.slice(0, i) : s, d = i > 0 ? s.slice(i + 3) : "";
       return "<li><b>" + esc(t) + "</b>" + (d ? "<span>" + esc(d) + "</span>" : "") + "</li>";
     }).join("") + "</ul></div>";

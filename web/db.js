@@ -77,6 +77,7 @@
         if (r.equipo) it.equipo = r.equipo;
         if (r.nota) it.nota = r.nota;
         if (r.puntos) it.puntos = String(r.puntos).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+        if (r.fotos) it.fotos = String(r.fotos).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
         if (r.destino) it.destino = r.destino;
         if (r.destacado) it.destacado = true;
         return it;
