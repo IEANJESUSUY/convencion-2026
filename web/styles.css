@@ -778,9 +778,9 @@ h2.h { font-family: var(--display); font-weight: 400; font-size: 26px; text-tran
 .enc-card h2 { font-family: var(--display); font-weight: 400; font-size: 26px; text-transform: uppercase; line-height: 1.05; margin-top: 4px; }
 .enc-card p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
 .stars { display: flex; gap: 4px; margin: 12px 0 6px; }
-.star { width: 48px; height: 48px; font-size: 36px; line-height: 1; color: #DCCFC2; transition: color .15s, transform .15s; }
-.star.on { color: var(--orange); }
-.star:active { transform: scale(.88); }
+.enc-star { width: 48px; height: 48px; font-size: 36px; line-height: 1; color: #DCCFC2; transition: color .15s, transform .15s; }
+.enc-star.on { color: var(--orange); }
+.enc-star:active { transform: scale(.88); }
 .enc-f { display: block; margin-top: 10px; }
 .enc-f span { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
 .enc-f textarea { width: 100%; min-height: 84px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; background: var(--cream); color: var(--ink); }
@@ -826,3 +826,4 @@ h2.h { font-family: var(--display); font-weight: 400; font-size: 26px; text-tran
 .lang-opt:first-child span { color: var(--amber); }
 .lang-opt:active { transform: scale(.97); border-color: var(--orange); }
 .profile-btn .avatar.av-foto { overflow: hidden; }
+.items > * { flex-shrink: 0; }

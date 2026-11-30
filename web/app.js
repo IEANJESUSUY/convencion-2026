@@ -570,7 +570,7 @@
   /* Encuesta del final: primero la convención, después la aplicación */
   function estrellas(k) {
     var v = S.enc[k] || 0, s = "";
-    for (var n = 1; n <= 5; n++) s += '<button class="star' + (n <= v ? " on" : "") + '" data-a="rate" data-v="' + k + ":" + n + '" aria-label="' + n + LT(" de 5", " de 5") + '">★</button>';
+    for (var n = 1; n <= 5; n++) s += '<button class="enc-star' + (n <= v ? " on" : "") + '" data-a="rate" data-v="' + k + ":" + n + '" aria-label="' + n + LT(" de 5", " de 5") + '">★</button>';
     return '<div class="stars" data-k="' + k + '">' + s + "</div>";
   }
   function encuestaHTML() {
@@ -1628,7 +1628,7 @@
       case "instLater": store.set("instLater", Date.now() + 864e5); closeModal(); break;
       case "rate":
         var rp = v.split(":"); S.enc[rp[0]] = +rp[1];
-        var sb = document.querySelectorAll('.stars[data-k="' + rp[0] + '"] .star');
+        var sb = document.querySelectorAll('.stars[data-k="' + rp[0] + '"] .enc-star');
         for (var q = 0; q < sb.length; q++) sb[q].classList.toggle("on", q < +rp[1]);
         encErr(""); break;
       case "encNext": encGuardarTxt("conv_txt"); if (!S.enc.conv) { encErr(LT("Tocá una estrella para calificar.", "Toque uma estrela para avaliar.")); break; } S.encPaso = 2; encRedraw(); break;
