@@ -99,7 +99,7 @@ window.DATA = {
       foto: "img/iglesias/curva.jpg", fotoPos: "50% 55%" },
     { id: "elcerro", nombre: "El Cerro", saludo: "Hermanos de El Cerro", depto: "Montevideo",
       pastor: "Pr. Abel González", pastorTel: "+598 97 080 606",
-      direccion: "Barrio Cerro, Montevideo", lat: -34.8862, lng: -56.2567, exacta: false,
+      direccion: "San Fuentes y Los Helechos, Cerro, Montevideo", lat: -34.875620, lng: -56.280926, exacta: true,
       facebook: "https://www.facebook.com/profile.php?id=100092995239132",
       foto: "img/iglesias/el-cerro.jpg", fotoPos: "50% 50%" },
     { id: "lapaz", nombre: "La Paz", saludo: "Hermanos de La Paz", depto: "Canelones", nueva: true,
