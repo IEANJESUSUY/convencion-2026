@@ -67,6 +67,7 @@ Deno.serve(async (req) => {
       const due = all
         .filter((n: any) => n.at <= now && now - n.at < n.win && !sent.has(app + "|" + lang + "|" + n.k));
       if (!due.length) continue;
+      if (!(subs || []).some((s: any) => s.app === app && s.lang === lang)) continue; // sin celulares suscritos: se guarda para cuando haya
       due.forEach((n: any) => marcar.push({ k: n.k, app, lang }));
       const pick = due.reduce((a: any, b: any) => (b.at > a.at ? b : a));
       envios.push({ app, lang, n: pick });
