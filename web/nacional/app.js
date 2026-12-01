@@ -147,6 +147,7 @@
     sun: ic('<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>', 2),
     bag: ic('<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', 2),
     fork: ic('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2.5 5-2.5 8H17v10"/>', 2),
+    park: ic('<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V8h3a2.5 2.5 0 0 1 0 5h-3"/>', 2),
     health: ic('<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" fill="currentColor" stroke-width="1"/>', 1),
     bell: ic('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>'),
     shield: ic('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>'),
@@ -163,7 +164,8 @@
     viaje: { c: "#3D5A80", i: "nav", es: "Si viajás", pt: "Viagem" },
     turismo: { c: "#2F6B55", i: "camera", es: "Para conocer", pt: "Para conhecer" },
     shopping: { c: "#A0661F", i: "bag", es: "Shoppings", pt: "Shoppings" },
-    salud: { c: "#C62828", i: "health", es: "Salud", pt: "Saúde" }
+    salud: { c: "#C62828", i: "health", es: "Salud", pt: "Saúde" },
+    parking: { c: "#5B6770", i: "park", es: "Parkings", pt: "Estacionamentos" }
   };
   var MEDIO = { avion: { lugar: "aeropuerto" }, barco: { lugar: "puerto" }, bus: { lugar: "trescruces" } };
 
