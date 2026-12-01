@@ -839,3 +839,25 @@ h2.h { font-family: var(--display); font-weight: 400; font-size: 26px; text-tran
 .pl-logo { width: 30px; height: 30px; object-fit: contain; border-radius: 8px; vertical-align: -6px; margin-right: 8px; background: #fff; }
 .place-acts { padding: 4px 0 0; }
 
+
+/* ===================== Campanita y avisos ===================== */
+.tb-bell { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: var(--sand); }
+.tb-bell svg { width: 21px; height: 21px; }
+.tb-bell b { position: absolute; top: -3px; right: -3px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: #D32F2F; color: #fff; font-size: 11px; font-weight: 700; line-height: 19px; text-align: center; border: 2px solid var(--cream); animation: pop .34s var(--ease) both; }
+.bell-pop { position: relative; }
+.bell-pop h3 { font-size: 28px; margin: 4px 0 14px; }
+.bell-pop .pop-x { color: var(--ink); background: var(--sand); }
+.bell-on { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; padding: 14px; margin-bottom: 14px; border-radius: 14px; background: linear-gradient(160deg, var(--maroon), var(--brick)); color: #fff; }
+.bell-on svg { width: 26px; height: 26px; flex: none; color: var(--amber); }
+.bell-on span { font-size: 13px; color: rgba(255,255,255,.85); }
+.bell-on b { display: block; font-size: 15.5px; color: #fff; }
+.bell-list { display: grid; gap: 8px; }
+.bell-it { width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px; background: var(--sand); border-left: 3px solid transparent; }
+.bell-it.new { background: #FBE6CF; border-left-color: var(--orange); }
+.bell-it b { display: block; font-size: 15px; line-height: 1.3; }
+.bell-it span { display: block; font-size: 13.5px; line-height: 1.4; color: var(--muted); margin-top: 3px; }
+.bell-it small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.bell-empty { color: var(--muted); padding: 10px 0 20px; }
+.news-pop .news-k { display: block; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; }
+.news-pop h3 { font-size: 26px; }
+.news-pop .news-all { display: block; width: 100%; margin-top: 12px; color: #fff; text-decoration: underline; font-size: 14px; }

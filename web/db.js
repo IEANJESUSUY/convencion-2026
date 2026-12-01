@@ -204,6 +204,10 @@
     d.app = APP;
     return limit(rpc("enviar_encuesta", { p_datos: d }), 12000).then(function (r) { return r === true; }).catch(function () { return false; });
   };
+  /* Avisos con la app cerrada: guarda la suscripción del celular para que el servidor le mande las notificaciones */
+  window.DB_PUSH = function (sub, persona, lang) {
+    return limit(rpc("guardar_push", { p: { endpoint: sub.endpoint, keys: sub.keys, app: APP, lang: lang || "es", persona: persona || "" } }), 12000).catch(function () {});
+  };
 
   // Link personal: ?g=br1&c=1234 entra directo a ese grupo
   var m = /[?&]g=([\w-]+)&c=(\d+)/.exec(location.search);

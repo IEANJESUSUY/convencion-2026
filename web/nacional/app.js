@@ -404,7 +404,7 @@
     var tabs = [["inicio", I.home, T("tInicio")], ["mapa", I.map, T("tMapa")], ["programa", I.cal, T("tPrograma")], ["contactos", I.chat, T("tContactos")], ["perfil", I.church, p.visita ? "Mi perfil" : "Mi iglesia"]];
     return '<div class="screen">' +
       '<header class="topbar"><div class="flag church-flag"><img src="' + p.foto + '" alt="" style="object-position:' + (p.fotoPos || "50% 50%") + '"></div><h1>' + esc(title) + "</h1>" +
-      (S.fakeNow ? '<button class="sim-pill" data-a="sim">' + esc(simLabel()) + "</button>" : '<span class="net ' + (S.online ? "" : "off") + '" id="net"><i></i>' + (S.online ? T("online") : T("offline")) + "</span>") + "</header>" +
+      (S.view === "app" ? bellBtn() : "") + (S.fakeNow ? '<button class="sim-pill" data-a="sim">' + esc(simLabel()) + "</button>" : '<span class="net ' + (S.online ? "" : "off") + '" id="net"><i></i>' + (S.online ? T("online") : T("offline")) + "</span>") + "</header>" +
       '<main class="content ' + (S.tab === "mapa" ? "map-mode" : dir) + '" id="content">' + body + "</main>" +
       '<button class="chat-fab' + (S.tab === "mapa" ? " on-map" : "") + '" data-a="chat" aria-label="' + LT("Asistente: preguntá lo que quieras", "Assistente: pergunte o que quiser") + '">' + I.chat + '<span class="chat-fab-label">' + LT("¿Dudas?", "Dúvidas?") + "</span></button>" +
       '<nav class="nav" aria-label="Secciones"><span class="nav-ind" style="--x:' + idx + ";--from:" + (prev < 0 ? idx : prev) + '"></span>' + tabs.map(function (t) {
@@ -532,6 +532,87 @@
     return '<button class="row" id="offRow" data-a="offline">' + I.save + '<span class="txt">' + (S.offlineReady && !dl ? T("offRedo") : T("offBtn")) + "<small>" + sub + "</small></span>" + (S.offlineReady && !dl ? '<span class="end" style="color:var(--green)">✓</span>' : "") + "</button>";
   }
   function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+  /* ----- Campanita: todos los avisos que llegaron (aunque no haya llegado la notificación) ----- */
+  var PUSH_KEY = "BMcEDGOxqH73QFyL1j55iIKaQ01TCkVgOxQTRs__nkuFQnKxEdHwcy3EXgeWHmUfCh4QRuCueNAKArsAmUjlKEU";
+  function avisosLista() {
+    var now = NOW().getTime(), out = [];
+    (D.avisos || []).forEach(function (a) { out.push({ k: "a" + a.id, at: Date.parse(a.creado), title: LT("Aviso de la convención", "Aviso da convenção"), body: a.texto, tab: a.tipo === "horario" ? "programa" : "inicio" }); });
+    if (window.CONV_NOTIF && S.personId) {
+      try { CONV_NOTIF.plan(D, S.personId, S.lang).forEach(function (n) { if (n.at <= now && now - n.at < 10 * 864e5) out.push(n); }); } catch (e) {}
+    }
+    return out.sort(function (a, b) { return b.at - a.at; }).slice(0, 40);
+  }
+  function sinLeer() { if (!store.get("bellSeen")) store.set("bellSeen", NOW().getTime() - 2 * 864e5); var v = store.get("bellSeen"); return avisosLista().filter(function (n) { return n.at > v; }).length; }
+  function bellBtn() {
+    var n = sinLeer();
+    return '<button class="tb-bell press" data-a="bell" aria-label="' + LT("Avisos", "Avisos") + (n ? " · " + n : "") + '">' + I.bell + (n ? "<b>" + (n > 9 ? "9+" : n) + "</b>" : "") + "</button>";
+  }
+  function hace(t) {
+    var m = Math.round((NOW().getTime() - t) / 6e4);
+    if (m < 1) return LT("Recién", "Agora");
+    if (m < 60) return LT("Hace " + m + " min", "Há " + m + " min");
+    var h = Math.round(m / 60); if (h < 24) return LT("Hace " + h + " h", "Há " + h + " h");
+    var d = Math.round(h / 24); return LT("Hace " + d + (d === 1 ? " día" : " días"), "Há " + d + (d === 1 ? " dia" : " dias"));
+  }
+  function popBg(html, onBg) {
+    closeModal();
+    var bg = document.createElement("div");
+    bg.className = "modal-bg"; bg.id = "modal"; bg.innerHTML = html;
+    bg.addEventListener("click", function (e) { if (e.target === bg) { if (onBg) onBg(); closeModal(); } });
+    $app.appendChild(bg);
+  }
+  function notifOff() { return canNotify() && Notification.permission !== "granted"; }
+  function bellOpen() {
+    var lista = avisosLista(), visto = store.get("bellSeen") || 0;
+    store.set("bellSeen", NOW().getTime());
+    var b = document.querySelector(".tb-bell b"); if (b) b.remove();
+    popBg('<div class="modal bell-pop" role="dialog" aria-modal="true" aria-labelledby="bellT"><button class="pop-x" aria-label="' + T("close") + '" data-a="closeModal">' + I.x + '</button><h3 id="bellT">' + LT("Avisos", "Avisos") + "</h3>" +
+      (notifOff() ? '<button class="bell-on press" data-a="notifOn">' + I.bell + "<span><b>" + LT("Activá las notificaciones", "Ative as notificações") + "</b>" + LT("Para que te lleguen aunque la app esté cerrada", "Para receber mesmo com o app fechado") + "</span></button>" : "") +
+      (lista.length ? '<div class="bell-list">' + lista.map(function (n) {
+        return '<button class="bell-it' + (n.at > visto ? " new" : "") + '" data-a="bellGo" data-v="' + esc(n.tab || "inicio") + '"><b>' + esc(n.title) + "</b><span>" + esc(n.body) + "</span><small>" + hace(n.at) + "</small></button>";
+      }).join("") + "</div>"
+        : '<p class="bell-empty">' + LT("Todavía no hay avisos. Acá vas a ver todas las novedades de la convención.", "Ainda não há avisos. Aqui você vai ver todas as novidades da convenção.") + "</p>") + "</div>");
+  }
+  // Al entrar: el aviso nuevo más reciente, en un cuadrito
+  function newsPop() {
+    if (S.view !== "app" || tour || document.getElementById("modal")) return false;
+    var v = Math.max(store.get("bellSeen") || 0, store.get("newsPop") || 0);
+    var nuevos = avisosLista().filter(function (n) { return n.at > v; });
+    if (!nuevos.length) return false;
+    var n = nuevos[0];
+    store.set("newsPop", n.at);
+    popBg('<div class="modal inst-pop news-pop" role="dialog" aria-modal="true" aria-labelledby="newsT"><button class="pop-x" aria-label="' + T("close") + '" data-a="closeModal">' + I.x + "</button>" +
+      '<span class="ic">' + I.bell + '</span><small class="news-k">' + LT("Nuevo aviso", "Novo aviso") + " · " + hace(n.at) + '</small><h3 id="newsT">' + esc(n.title) + "</h3><p>" + esc(n.body) + "</p>" +
+      '<button class="btn btn-primary press" data-a="bellGo" data-v="' + esc(n.tab || "inicio") + '">' + LT("Ver", "Ver") + "</button>" +
+      (nuevos.length > 1 ? '<button class="link news-all" data-a="bell">' + LT("Ver todos los avisos", "Ver todos os avisos") + " (" + nuevos.length + ")</button>" : "") + "</div>");
+    return true;
+  }
+  // Para los que no tienen las notificaciones activadas (como la ventanita de instalar)
+  function notifPop() {
+    if (S.view !== "app" || tour || document.getElementById("modal") || !canNotify() || Notification.permission !== "default" || (store.get("notifLater") || 0) > Date.now()) return false;
+    popBg('<div class="modal inst-pop" role="dialog" aria-modal="true" aria-labelledby="notifPopT"><button class="pop-x" aria-label="' + T("close") + '" data-a="notifLater">' + I.x + "</button>" +
+      '<span class="ic">' + I.bell + '</span><h3 id="notifPopT">' + LT("Activá las notificaciones", "Ative as notificações") + "</h3><p>" +
+      LT("Activá las notificaciones para que estés al tanto de todas las novedades y cambios de nuestra convención. ¡Dios te bendiga!", "Ative as notificações para ficar por dentro de todas as novidades e mudanças da nossa convenção. Deus te abençoe!") +
+      '</p><button class="btn btn-primary press" data-a="notifOn">' + LT("Activar notificaciones", "Ativar notificações") + "</button></div>",
+      function () { store.set("notifLater", Date.now() + 864e5); });
+    return true;
+  }
+  // Una sola ventanita por vez: instalar, después activar avisos, después lo nuevo
+  function popQueue() {
+    if (S.view !== "app" || tour || document.getElementById("modal")) return;
+    installPop(); if (document.getElementById("modal")) return;
+    if (notifPop()) return;
+    newsPop();
+  }
+  // Suscribe el celular para que el servidor le mande los avisos con la app cerrada
+  function b64u(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  function subscribePush() {
+    if (!canNotify() || Notification.permission !== "granted" || !("PushManager" in window) || !window.DB_PUSH) return;
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(PUSH_KEY) }); });
+    }).then(function (s) { if (s) window.DB_PUSH(s.toJSON(), S.personId, S.lang); }).catch(function () {});
+  }
+
   /* Ventanita para instalar la app: sale sola después del tutorial y del paseo guiado
      (o al abrir el portal desde el navegador). Con la X se cierra y vuelve a salir al día siguiente. */
   function puedeInstalar() {
@@ -1299,7 +1380,7 @@
     el.classList.remove("on"); setTimeout(function () { el.remove(); }, 450);
     store.set("tourDone_" + S.personId, true);
     S.prevTab = S.tab; S.tab = "inicio"; S.place = null; render();
-    setTimeout(installPop, 1200);
+    setTimeout(popQueue, 1200);
   }
   window.addEventListener("resize", function () { if (tour && tour.steps[tour.i]) { var st = tour.steps[tour.i], t = st.sel ? document.querySelector(st.sel) : null; if (t && st.up) t = t.closest(st.up) || t; placeTour(t, st); } });
 
@@ -1439,7 +1520,7 @@
     Notification.requestPermission().then(function (st) {
       if (st === "granted") {
         syncNotifMeta().then(function () {
-          registerPeriodic();
+          registerPeriodic(); subscribePush();
           showNotif({ k: "hola", title: LT("¡Avisos activados!", "Avisos ativados!"), body: LT("Te vamos a avisar lo que hacemos cada día, cuántos días faltan y lo que sigue después de cada culto.", "Vamos avisar o que fazemos cada dia, quantos dias faltam e o que vem depois de cada culto."), tab: "programa" });
         });
       } else if (st === "denied") toast(LT("Los avisos quedaron bloqueados. Podés activarlos en los ajustes.", "Os avisos ficaram bloqueados. Você pode ativá-los nos ajustes."));
@@ -1545,6 +1626,10 @@
       case "sos": location.href = "tel:" + D.evento.emergencias; break;
       case "wifi": showWifi(); break;
       case "closeModal": closeModal(); break;
+      case "bell": bellOpen(); break;
+      case "bellGo": closeModal(); store.set("bellSeen", NOW().getTime()); if (S.tab !== v) { S.prevTab = S.tab; S.tab = v; } render(); break;
+      case "notifOn": closeModal(); askNotif(); break;
+      case "notifLater": store.set("notifLater", Date.now() + 864e5); closeModal(); break;
       case "lang": S.lang = v; store.set("lang", v); render(); syncNotifMeta(); break;
       case "showWelcome": S.view = "welcome"; render(); break;
       case "showTut": S.view = "tutorial"; render(); break;
@@ -1576,7 +1661,7 @@
         break;
     }
   });
-  function endTutorial() { store.set("seen_" + S.personId, true); S.view = "app"; S.tab = "inicio"; render(); if (!store.get("tourDone_" + S.personId)) setTimeout(startTour, 900); else setTimeout(installPop, 1200); }
+  function endTutorial() { store.set("seen_" + S.personId, true); S.view = "app"; S.tab = "inicio"; render(); if (!store.get("tourDone_" + S.personId)) setTimeout(startTour, 900); else setTimeout(popQueue, 1200); }
 
   document.addEventListener("keydown", function (e) {
     if (S.view !== "pin") return;
@@ -1655,7 +1740,7 @@
   if (irM && irM[1] === "musica") { S.tab = "programa"; S.progView = "musica"; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   if (irM && TAB_ORDER.indexOf(irM[1]) >= 0) { S.tab = irM[1]; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   setTimeout(notifyCheck, 2500);
-  setTimeout(installPop, 3000);
+  setTimeout(popQueue, 3000); setTimeout(subscribePush, 4000);
   // Planilla en línea: si hay cambios, se redibuja con los datos nuevos
   function hojaChanged(nuevos) {
     if (S.personId && !person()) { S.personId = null; store.del("person"); if (S.view === "app") S.view = "flags"; }

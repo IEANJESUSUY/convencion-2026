@@ -4,7 +4,7 @@
    - Avisos: ver notif.js. */
 importScripts("preparacion.js", "notif.js");
 
-var SHELL = "conv-shell-v25";
+var SHELL = "conv-shell-v26";
 var TILES = "conv-tiles-v2"; // v2: se descarta lo guardado antes (incluÃ­a imÃ¡genes de "Access blocked")
 var META = "conv-meta";      // persona, idioma y avisos ya mostrados
 var FILES = ["./", "index.html", "styles.css", "fonts.css", "app.js", "data.js", "musica.js", "preparacion.js", "db.js", "notif.js", "manifest.webmanifest", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
@@ -71,7 +71,11 @@ self.addEventListener("periodicsync", function (e) { if (e.tag === "conv-avisos"
 // Preparado para avisos enviados desde un servidor (si mÃ¡s adelante se agrega uno)
 self.addEventListener("push", function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "ConvenciÃ³n Nacional Uruguay 2026", { body: d.body || "", icon: "icons/icon-192.png", data: { tab: d.tab || "inicio" } }));
+  var k = d.k || "p" + Date.now();
+  // Lo anota como mostrado, así el celular no repite el mismo aviso por su cuenta
+  e.waitUntil(self.CONV_NOTIF.getMeta().then(function (m) { m.sent = (m.sent || []).concat([k]).slice(-300); return self.CONV_NOTIF.setMeta(m); }).catch(function () {}).then(function () {
+    return self.registration.showNotification(d.title || "Convención Nacional Uruguay 2026", { body: d.body || "", icon: "icons/icon-192.png", tag: k, data: { tab: d.tab || "inicio" } });
+  }));
 });
 self.addEventListener("message", function (e) { if (e.data === "avisos") e.waitUntil(notifyDue()); });
 // Tocar el aviso abre el portal en la secciÃ³n que corresponde
