@@ -256,7 +256,9 @@
     var m = Math.round((Math.min(km, 10) / 28 + Math.max(0, km - 10) / 85) * 60) + 3;
     return (m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min") + " " + T("car");
   }
-  function dirUrl(pl) { return "https://www.google.com/maps/dir/?api=1&destination=" + pl.lat + "," + pl.lng; }
+  function dirUrl(pl) { return "https://www.google.com/maps/dir/?api=1&destination=" + (pl.gq ? encodeURIComponent(pl.gq) : pl.lat + "," + pl.lng); }
+  // Ficha del lugar en Google Maps (fotos, reseñas, horarios), sin descargar nada en la app
+  function gPlaceUrl(pl) { return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(pl.gq); }
   function toast(msg) {
     $toast.textContent = msg; $toast.classList.add("show");
     clearTimeout(toast._t); toast._t = setTimeout(function () { $toast.classList.remove("show"); }, 2800);
@@ -746,12 +748,13 @@
         ? '<div class="detail-strip">' + fotos.map(function (f) { return '<img src="' + f + '" alt="' + esc(pl.nombre) + '">'; }).join("") + "</div>"
         : fotos.length ? '<div class="detail-img"><img src="' + fotos[0] + '" alt="' + esc(pl.nombre) + '"></div>' : "";
       return '<div class="grab" aria-hidden="true"></div><div class="sheet-body detail-in">' + pics + (pl.cred ? '<div class="cred">Foto: ' + esc(pl.cred) + " · Wikimedia Commons</div>" : "") +
-        '<div class="detail-head"><div><small><i style="background:' + cat.c + '"></i>' + cat[S.lang] + "</small><h3>" + esc(pl.nombre) + "</h3></div>" +
+        '<div class="detail-head"><div><small><i style="background:' + cat.c + '"></i>' + cat[S.lang] + "</small><h3>" + (pl.logo ? '<img class="pl-logo" src="' + pl.logo + '" alt="">' : "") + esc(pl.nombre) + "</h3></div>" +
         '<button class="close" aria-label="' + T("close") + '" data-a="closePlace">' + I.x + "</button></div>" +
         '<p class="detail-desc">' + esc(pl.desc || "") + "</p>" +
         (here ? '<div class="stats"><div><small>' + T("distance") + "</small><b>" + T("inHotel") + "</b></div></div>" :
           '<div class="stats"><div><small>' + T("distance") + "</small><b>" + distText(haversine(base, pl)) + "</b></div><div><small>" + T("time") + "</small><b>" + esc(timeText(pl)) + "</b></div></div>") +
-        '<button class="btn btn-dark press" data-a="dir" data-v="' + pl.id + '">' + T("directions") + I.arrow + "</button></div>";
+        (pl.gq ? '<div class="actions place-acts"><button class="act press" data-a="gplace" data-v="' + pl.id + '">' + I.pin + (pl.cat === "parking" ? LT("Ver el parking", "Ver o estacionamento") : LT("Ver el restaurante", "Ver o restaurante")) + '</button><button class="act dark press" data-a="dir" data-v="' + pl.id + '">' + I.nav + T("directions") + "</button></div></div>"
+          : '<button class="btn btn-dark press" data-a="dir" data-v="' + pl.id + '">' + T("directions") + I.arrow + "</button></div>");
     }
     var rows = filtered();
     var h = '<button class="handle" id="handle" data-a="sheet" aria-expanded="' + S.sheetOpen + '"><b>' + rows.length + " " + T("places") + "</b><span>" + T("mapSub") + " · " + T("mapBy") + '</span></button><div class="sheet-body">';
@@ -785,7 +788,7 @@
   }
   function markerIcon(pl, big, i) {
     var c = CATS[pl.cat];
-    return L.divIcon({ className: "", html: '<div class="mk drop' + (big ? " big" : "") + '" style="background:' + c.c + ";--i:" + (i || 0) + '">' + I[c.i] + "</div>", iconSize: big ? [44, 44] : [32, 32], iconAnchor: big ? [22, 22] : [16, 16] });
+    return L.divIcon({ className: "", html: (pl.logo ? '<div class="mk logo drop' + (big ? " big" : "") + '" style="--i:' + (i || 0) + '"><img src="' + pl.logo + '" alt=""></div>' : '<div class="mk drop' + (big ? " big" : "") + '" style="background:' + c.c + ";--i:" + (i || 0) + '">' + I[c.i] + "</div>"), iconSize: big ? [44, 44] : [32, 32], iconAnchor: big ? [22, 22] : [16, 16] });
   }
   // Mapa base: Esri (no pide clave ni bloquea según desde dónde se abra). Si falla, se usa OpenStreetMap.
   var TILES = [
@@ -1612,6 +1615,7 @@
       case "closePlace": S.place = null; renderSheet(); break;
       case "seeMap": S.prevTab = S.tab; S.tab = "mapa"; S.mapCat = "todo"; S.place = v; S.sheetOpen = false; render(); break;
       case "dir": window.open(dirUrl(place(v)), "_blank"); break;
+      case "gplace": window.open(gPlaceUrl(place(v)), "_blank"); break;
       case "home": var b = myBase(); S.place = null; renderSheet(); if (map) map.flyTo([b.lat, b.lng], 16, { duration: .7 }); break;
       case "locate": locate(); break;
       case "day": S.day = v; render(); break;
