@@ -861,3 +861,4 @@ h2.h { font-family: var(--display); font-weight: 400; font-size: 26px; text-tran
 .news-pop .news-k { display: block; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; }
 .news-pop h3 { font-size: 26px; }
 .news-pop .news-all { display: block; width: 100%; margin-top: 12px; color: #fff; text-decoration: underline; font-size: 14px; }
+.inst-pop .spam-tip { display: block; margin-top: 10px; font-size: 12.5px; line-height: 1.4; color: rgba(255,255,255,.7); }

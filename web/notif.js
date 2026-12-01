@@ -50,17 +50,17 @@
         if (pr) { var tx = pr[pt ? "pt" : "es"] || pr.es; add("cd" + n, d, 14 * H, n === 1 ? L("¡Mañana empieza la convención!", "Amanhã começa a convenção!") : L("Faltan " + n + " días · Preparándonos", "Faltam " + n + " dias · Preparando-nos"), "«" + tx.v + "» " + pr.cita, "inicio"); return; }
         if (n < 14 && n !== 7 && n !== 3 && n !== 2 && n !== 1) return;
         if (n === 1) add("cd1", d, 14 * H, L("¡Mañana empieza la convención!", "Amanhã começa a convenção!"),
-          L("Mañana a las " + first0.hora + " nos encontramos en el Teatro Cervantes. Tocá para ver el programa.", "Amanhã às " + first0.hora + " nos encontramos no Teatro Cervantes. Toque para ver a programação."), "programa");
+          L("Mañana a las " + first0.hora + " nos encontramos en el Teatro Cervantes.", "Amanhã às " + first0.hora + " nos encontramos no Teatro Cervantes."), "programa");
         else add("cd" + n, d, 14 * H, L("Faltan " + n + " días para la convención", "Faltam " + n + " dias para a convenção"),
           L(name + (los ? ", los" : ", te") + " estamos esperando con mucha alegría. «" + D.evento.lema + "»", name + ", estamos esperando você com muita alegria. «" + D.evento.lema + "»"), "inicio");
       });
 
       // A la noche (20:00), algo para hacer. Con el de la mañana, son dos avisos por día como máximo.
       var noche = {
-        5: [L("¿Ya escuchaste a Marco Viteri?", "Já ouviu o Marco Viteri?"), L("Es nuestro invitado especial. Escuchá sus canciones antes de la convención: tocá acá.", "É o nosso convidado especial. Ouça as canções dele antes da convenção: toque aqui."), "musica"],
-        4: [L("Aprendete el coro lema", "Aprenda o coro tema"), "«Transfórmame, Señor, no quiero ser igual…» " + L("Tocá para ver la letra.", "Toque para ver a letra."), "musica"],
-        3: [L("Ya falta poco", "Falta pouco"), D.nacional ? "Miren cómo llegar desde su iglesia al Teatro Cervantes. Toquen acá." : L("Revisá tu llegada, tu hospedaje y quién te recibe. Tocá acá.", "Confira sua chegada, sua hospedagem e quem te recebe. Toque aqui."), "inicio"],
-        2: [L("Escuchá «Que no se apague el fuego»", "Ouça «Que no se apague el fuego»"), L("Una de las canciones de Marco Viteri para la convención. Tocá para escucharla.", "Uma das canções de Marco Viteri para a convenção. Toque para ouvir."), "musica"],
+        5: [L("¿Ya escuchaste a Marco Viteri?", "Já ouviu o Marco Viteri?"), L("Es nuestro invitado especial. Escuchá sus canciones antes de la convención.", "É o nosso convidado especial. Ouça as canções dele antes da convenção."), "musica"],
+        4: [L("Aprendete el coro lema", "Aprenda o coro tema"), L("La letra y el audio están en la sección Música.", "A letra e o áudio estão na seção Música."), "musica"],
+        3: [L("Ya falta poco", "Falta pouco"), D.nacional ? "Miren cómo llegar desde su iglesia al Teatro Cervantes." : L("Revisá tu llegada, tu hospedaje y quién te recibe.", "Confira sua chegada, sua hospedagem e quem te recebe."), "inicio"],
+        2: [L("Escuchá «Que no se apague el fuego»", "Ouça «Que no se apague el fuego»"), L("Una de las canciones de Marco Viteri para la convención.", "Uma das canções de Marco Viteri para a convenção."), "musica"],
         1: [L("Mañana es nuestra convención", "Amanhã é a nossa convenção"), L("Repasá el coro lema y descansá. ¡Te esperamos! Dios te bendiga.", "Revise o coro tema e descanse. Esperamos você! Deus te abençoe."), "musica"]
       };
       Object.keys(noche).forEach(function (n) {
@@ -74,8 +74,8 @@
     // Un día antes, a las 17:00: pedir una foto preparándose (las dos versiones)
     if (D.evento.fotosAntes && first0) {
       var fa = new Date(start(first0)); fa.setDate(fa.getDate() - 1); fa.setHours(17, 0, 0, 0);
-      if (D.nacional) add("fotos", fa, 6 * H, "Mandanos tus fotos", "¿Cómo van los preparativos? Mandanos una foto de tu iglesia preparándose para la convención. Tocá acá.", "inicio");
-      else add("fotos", fa, 6 * H, L("Mandanos tu foto", "Mande sua foto"), L("¿Cómo va la preparación? Mandanos una foto preparándote para la convención: el viaje, la valija, la familia lista. Tocá acá.", "Como vai a preparação? Mande uma foto se preparando para a convenção: a viagem, a mala, a família pronta. Toque aqui."), "inicio");
+      if (D.nacional) add("fotos", fa, 6 * H, "Mandanos tus fotos", "¿Cómo van los preparativos? Mandanos una foto de tu iglesia preparándose para la convención.", "inicio");
+      else add("fotos", fa, 6 * H, L("Mandanos tu foto", "Mande sua foto"), L("¿Cómo va la preparación? Mandanos una foto preparándote para la convención: el viaje, la valija, la familia lista.", "Como vai a preparação? Mande uma foto se preparando para a convenção: a viagem, a mala, a família pronta."), "inicio");
     }
 
     // Lo que hacemos hoy
@@ -100,7 +100,7 @@
         // si lo siguiente empieza justo al terminar (p. ej. salen las vans), avisar 10 minutos antes
         var cut = nx.length && start(nx[0]).getTime() === e.getTime();
         var body = L("Esperamos que el culto haya sido de gran bendición. ", "Esperamos que o culto tenha sido de grande bênção. ") +
-          (nx.length ? L("Te recordamos lo que sigue: ", "Lembramos o que vem a seguir: ") + nx.slice(0, 2).map(what).join(" · ") + L(". Tocá para ver el programa.", ". Toque para ver a programação.")
+          (nx.length ? L("Te recordamos lo que sigue: ", "Lembramos o que vem a seguir: ") + nx.slice(0, 2).map(what).join(" · ") + L(".", ".")
             : L("Por hoy no hay más actividades. Que descanses y Dios te bendiga.", "Por hoje não há mais atividades. Descanse e Deus te abençoe."));
         add("post" + k, new Date(e.getTime() + (cut ? -10 : 5) * M), 2 * H, L("¡Qué bendición!", "Que bênção!"), body, "programa");
       } else if (it.tipo === "traslado") {
@@ -112,7 +112,7 @@
     // Al terminar la convención
     if (lastCulto) {
       add("fin", new Date(end(lastCulto).getTime() + 30 * M), 72 * H, L("¡Gracias por acompañarnos!", "Obrigado por estar conosco!"),
-        L("Esperamos que la convención haya sido de gran bendición. ¿Nos compartís tus fotos y testimonios? Tocá acá.", "Esperamos que a convenção tenha sido de grande bênção. Você compartilha suas fotos e testemunhos? Toque aqui."), "inicio");
+        L("Esperamos que la convención haya sido de gran bendición. ¿Nos compartís tus fotos y testimonios?", "Esperamos que a convenção tenha sido de grande bênção. Você compartilha suas fotos e testemunhos?"), "inicio");
     }
     // Actividades después de la convención (ej. integración en San Carlos): invitar antes y recordar la noche anterior
     if (!D.nacional && D.evento.fin) items.forEach(function (it) {
@@ -120,8 +120,8 @@
       var s = start(it);
       var ant = new Date(s); ant.setDate(ant.getDate() - 1); ant.setHours(22, 0, 0, 0);
       add("vis" + it.fecha, ant, 3 * H, L("Mañana: ", "Amanhã: ") + it.titulo,
-        L("Los invitamos a ser parte de este día en familia. Mañana a las " + it.hora + ". Tocá para ver el programa.",
-          "Convidamos vocês a fazer parte deste dia em família. Amanhã às " + it.hora + ". Toque para ver a programação."), "programa");
+        L("Los invitamos a ser parte de este día en familia. Mañana a las " + it.hora + ".",
+          "Convidamos vocês a fazer parte deste dia em família. Amanhã às " + it.hora + "."), "programa");
     });
     return out;
   }

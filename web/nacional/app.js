@@ -592,7 +592,7 @@
     if (S.view !== "app" || tour || document.getElementById("modal") || !canNotify() || Notification.permission !== "default" || (store.get("notifLater") || 0) > Date.now()) return false;
     popBg('<div class="modal inst-pop" role="dialog" aria-modal="true" aria-labelledby="notifPopT"><button class="pop-x" aria-label="' + T("close") + '" data-a="notifLater">' + I.x + "</button>" +
       '<span class="ic">' + I.bell + '</span><h3 id="notifPopT">' + LT("Activá las notificaciones", "Ative as notificações") + "</h3><p>" +
-      LT("Activá las notificaciones para que estés al tanto de todas las novedades y cambios de nuestra convención. ¡Dios te bendiga!", "Ative as notificações para ficar por dentro de todas as novidades e mudanças da nossa convenção. Deus te abençoe!") +
+      LT("Activá las notificaciones para que estés al tanto de todas las novedades y cambios de nuestra convención. ¡Dios te bendiga!", "Ative as notificações para ficar por dentro de todas as novidades e mudanças da nossa convenção. Deus te abençoe!") + '<small class="spam-tip">' + LT("Si Chrome te pregunta por «posible spam», tocá «Permitir siempre»: son los avisos de la convención.", "Se o Chrome perguntar sobre «possível spam», toque em «Permitir sempre»: são os avisos da convenção.") + "</small>" +
       '</p><button class="btn btn-primary press" data-a="notifOn">' + LT("Activar notificaciones", "Ativar notificações") + "</button></div>",
       function () { store.set("notifLater", Date.now() + 864e5); });
     return true;
