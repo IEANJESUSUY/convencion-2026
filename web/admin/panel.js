@@ -105,7 +105,10 @@
     tablet: ico('<rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
     eye: ico('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
     back: ico('<path d="m15 18-6-6 6-6"/>'),
-    plus: ico('<path d="M12 5v14M5 12h14"/>')
+    plus: ico('<path d="M12 5v14M5 12h14"/>'),
+    print: ico('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>'),
+    tag: ico('<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.4"/>'),
+    grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>'
   };
 
   var S = { upd: {}, user: null, rol: null, nombre: "", view: "home", rows: {}, lookups: {}, culto: null, pulpito: false, msg: "", signup: false };
@@ -363,6 +366,7 @@
 
   /* ---------------- Pantallas ---------------- */
   function render() {
+    if (S.drag) return; // no interrumpir mientras se arrastra una fila
     var app = $("#app");
     if (S.pulpito) {
       // se redibuja sin mover la lista: queda donde la dejó la persona
@@ -548,34 +552,131 @@
   function elCulto() { return (S.lookups.cultos || []).filter(function (x) { return x.id === S.culto; })[0]; }
 
   /* ---------------- Orden de culto (tabla como la escaleta) ---------------- */
+  /* Texto con formato: negrita, cursiva, subrayado y listas. Lo que se escribió antes
+     (texto común) se muestra igual que siempre, con sus saltos de línea. */
+  var RICH_TAGS = ["b", "strong", "i", "em", "u", "ul", "ol", "li", "br", "div", "p"];
+  var RICH_RE = /<\/?(b|strong|i|em|u|ul|ol|li|br|div|p)\b[^>]*>/i;
+  function limpiarHTML(html) {
+    var t = document.createElement("template"); t.innerHTML = html;
+    (function walk(n) {
+      Array.prototype.slice.call(n.childNodes).forEach(function (c) {
+        if (c.nodeType === 3) return;
+        if (c.nodeType !== 1) { c.parentNode.removeChild(c); return; }
+        walk(c);
+        var tag = c.tagName.toLowerCase();
+        if (tag === "script" || tag === "style") { c.parentNode.removeChild(c); return; }
+        if (RICH_TAGS.indexOf(tag) < 0) { while (c.firstChild) c.parentNode.insertBefore(c.firstChild, c); c.parentNode.removeChild(c); return; }
+        while (c.attributes.length) c.removeAttribute(c.attributes[0].name);
+      });
+    })(t.content);
+    return t.innerHTML;
+  }
+  function rich(s) {
+    s = s == null ? "" : String(s);
+    if (!RICH_RE.test(s)) return esc(s).replace(/\n/g, "<br>");
+    return limpiarHTML(s);
+  }
+  function plano(s) { // para buscar y para la pantalla chica: sin etiquetas
+    s = s == null ? "" : String(s);
+    if (!RICH_RE.test(s)) return s;
+    var d = document.createElement("div"); d.innerHTML = limpiarHTML(s.replace(/<\/(li|div|p)>|<br\s*\/?>/gi, "$& ")); return d.textContent;
+  }
+  function editorHTML(name, label, help, val) {
+    var ini = rich(val);
+    return '<div class="f"><span>' + label + (help ? " <em>· " + help + "</em>" : "") + '</span><div class="rte"><div class="rte-bar" role="toolbar" aria-label="Formato">' +
+      '<button type="button" data-cmd="bold" title="Negrita"><b>N</b></button><button type="button" data-cmd="italic" title="Cursiva"><i>C</i></button><button type="button" data-cmd="underline" title="Subrayado"><u>S</u></button>' +
+      '<button type="button" data-cmd="insertUnorderedList" title="Lista con puntos">• Lista</button><button type="button" data-cmd="insertOrderedList" title="Lista numerada">1. Lista</button><button type="button" data-cmd="removeFormat" title="Quitar formato">✕ Formato</button></div>' +
+      '<div class="rte-in" contenteditable="true" data-name="' + name + '">' + ini + "</div></div></div>";
+  }
+  /* Guarda texto común si no hay formato; si hay negrita/listas, guarda el formato */
+  function leerEditor(el, original) {
+    if (el.innerHTML === el.getAttribute("data-ini")) return original == null ? "" : original; // no se tocó: queda exactamente igual
+    var html = limpiarHTML(el.innerHTML);
+    if (!/<(b|strong|i|em|u|ul|ol|li)\b/i.test(html)) return (el.innerText || "").replace(/ /g, " ").replace(/\n{3,}/g, "\n\n").trim();
+    return html.replace(/(<br>|<div><br><\/div>|\s)+$/g, "").trim();
+  }
+
+  /* Etiquetas de colores (las crea Secretaría) */
+  var COLORES = ["#E86A17", "#8E2A1F", "#C9932E", "#B23A3A", "#4F7A5A", "#2F6F8F", "#5A3E8E", "#6B5751"];
+  function etiq() { return S.lookups.etiq || []; }
+  function etiqDe(it) { var ids = Array.isArray(it.etiquetas) ? it.etiquetas : []; return etiq().filter(function (e) { return ids.indexOf(e.id) >= 0; }); }
+  function chipEtiq(e) { return '<span class="tag" style="--tc:' + esc(e.color) + '">' + esc(e.nombre) + "</span>"; }
+  function minTxt(m) { m = Math.round(Number(m) || 0); if (!m) return "—"; var h = Math.floor(m / 60), r = m % 60; return h ? h + " h" + (r ? " " + r + " min" : "") : r + " min"; }
+  function sumaHora(hora, min) {
+    if (!hora) return "";
+    var p = hora.split(":"), t = Number(p[0]) * 60 + Number(p[1]) + Math.round(min);
+    return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+  }
+  function ocFiltro() { S.ocF = S.ocF || { q: "", tags: [], sort: "orden" }; return S.ocF; }
+  function ocFiltrando() { var f = ocFiltro(); return !!(f.q || f.tags.length || f.sort !== "orden"); }
+  function sinAcento(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+
   function ordenHTML() {
-    var h = '<p class="lead">Cada momento del culto, uno después del otro: video, apertura, coros, alabanza especial, predicación… (los horarios van en el Cronograma). Tocá una fila para editarla, movela con las flechas y marcá ✓ lo que ya pasó.</p>' + cultoSel();
+    var h = '<p class="lead">Cada momento del culto, uno después del otro. Tocá una fila para editarla (con negrita, listas y Enter), arrastrala desde los puntitos <span class="gripi">' + I.grip + '</span> para cambiarla de lugar, poné los minutos que dura y marcá ✓ lo que ya pasó.</p>' + cultoSel();
     var c = elCulto();
     if (!c) return h + '<div class="empty">No hay cultos cargados en el Cronograma.</div>';
     var items = S.rows.orden;
-    h += '<div class="bar"><h2 class="h" style="margin:0;flex:1">' + esc(c.titulo) + '</h2><button class="btn dark" data-a="pulpito">' + I.tablet + ' Pantalla del púlpito</button><button class="btn orange" data-a="newOC">' + I.plus + " Agregar momento</button></div>";
+    h += '<div class="bar"><h2 class="h" style="margin:0;flex:1">' + esc(c.titulo) + '</h2><button class="btn" data-a="printOC">' + I.print + ' Imprimir / PDF</button><button class="btn" data-a="tagsOC">' + I.tag + ' Etiquetas</button><button class="btn dark" data-a="pulpito">' + I.tablet + ' Pantalla del púlpito</button><button class="btn orange" data-a="newOC">' + I.plus + " Agregar momento</button></div>";
     if (!items) return h + '<div class="empty">Cargando…</div>';
     if (!items.length) return h + '<div class="empty">Todavía no hay momentos. Tocá «Agregar momento».</div>';
-    h += '<div class="tbl oc" style="--cols:48px minmax(200px,2fr) minmax(140px,1.2fr) minmax(120px,1.2fr) auto"><div class="tr th"><span>#</span><span>Momento</span><span>Responsable</span><span>Observaciones</span><span></span></div>';
-    items.forEach(function (it, i) {
-      h += '<div class="tr ' + (it.hecho ? "done" : "") + (S.upd[it.id] ? " upd" : "") + '" data-a="editOC" data-v="' + it.id + '" role="button" tabindex="0"><span class="num">' + (i + 1) + '</span><span class="td main"><b>' + esc(it.titulo) + '</b></span><span class="td" data-l="Responsable">' + esc(it.responsable || "") + '</span><span class="td" data-l="Obs.">' + esc(it.detalle || "") + "</span>" +
+
+    // tiempos: hora aproximada de cada momento según los minutos (no se mueve con el reloj)
+    var acum = 0, inicio = {}, total = 0, sinT = 0;
+    items.forEach(function (it) { inicio[it.id] = acum; var m = Number(it.minutos) || 0; acum += m; total += m; if (!m) sinT++; });
+    var f = ocFiltro(), q = sinAcento(f.q.trim());
+    var vis = items.map(function (it, i) { return { it: it, n: i + 1 }; }).filter(function (o) {
+      var it = o.it;
+      if (q && sinAcento(it.titulo + " " + plano(it.responsable) + " " + plano(it.detalle) + " " + etiqDe(it).map(function (e) { return e.nombre; }).join(" ")).indexOf(q) < 0) return false;
+      if (f.tags.length) { var ids = Array.isArray(it.etiquetas) ? it.etiquetas : []; if (!f.tags.some(function (t) { return ids.indexOf(t) >= 0; })) return false; }
+      return true;
+    });
+    if (f.sort === "largo") vis.sort(function (a, b) { return (Number(b.it.minutos) || 0) - (Number(a.it.minutos) || 0); });
+    if (f.sort === "corto") vis.sort(function (a, b) { return (Number(a.it.minutos) || 1e9) - (Number(b.it.minutos) || 1e9); });
+
+    h += '<div class="oc-sum"><div><small>Duración estimada</small><b>' + minTxt(total) + "</b></div>" +
+      (c.hora ? "<div><small>Empieza</small><b>" + esc(c.hora.slice(0, 5)) + "</b></div><div><small>Terminaría ≈</small><b>" + sumaHora(c.hora, total) + "</b></div>" : "") +
+      "<div><small>Momentos</small><b>" + items.length + "</b></div>" +
+      (sinT ? '<p class="oc-warn">' + sinT + (sinT === 1 ? " momento no tiene" : " momentos no tienen") + " tiempo todavía.</p>" : "") + "</div>";
+
+    h += '<div class="oc-filt"><label class="oc-q">' + I.search + '<input id="ocQ" type="search" placeholder="Buscar: coros, popurrí, un nombre…" value="' + esc(f.q) + '"></label>' +
+      '<select id="ocSort" aria-label="Ordenar"><option value="orden"' + (f.sort === "orden" ? " selected" : "") + '>Orden del culto</option><option value="largo"' + (f.sort === "largo" ? " selected" : "") + '>Lo que dura más</option><option value="corto"' + (f.sort === "corto" ? " selected" : "") + ">Lo que dura menos</option></select>" +
+      '<div class="oc-tags">' + etiq().map(function (e) { return '<button class="tag ' + (f.tags.indexOf(e.id) >= 0 ? "on" : "") + '" style="--tc:' + esc(e.color) + '" data-a="ocTagF" data-v="' + e.id + '">' + esc(e.nombre) + "</button>"; }).join("") +
+      (ocFiltrando() ? '<button class="btn sm" data-a="ocClear">Quitar filtros</button>' : "") + "</div></div>";
+    if (ocFiltrando()) {
+      var sub = vis.reduce(function (s, o) { return s + (Number(o.it.minutos) || 0); }, 0);
+      h += '<p class="oc-note">Mostrando ' + vis.length + " de " + items.length + " · suman " + minTxt(sub) + ". Para arrastrar, quitá los filtros.</p>";
+    }
+    if (!vis.length) return h + '<div class="empty">Ningún momento coincide con el filtro.</div>';
+
+    h += '<div class="tbl oc" id="ocList" style="--cols:56px minmax(190px,2fr) minmax(130px,1.2fr) minmax(160px,1.7fr) 92px auto"><div class="tr th"><span>#</span><span>Momento</span><span>Responsable</span><span>Observaciones</span><span>Tiempo</span><span></span></div>';
+    vis.forEach(function (o) {
+      var it = o.it, tags = etiqDe(it);
+      h += '<div class="tr ' + (it.hecho ? "done" : "") + (S.upd[it.id] ? " upd" : "") + '" data-id="' + it.id + '" data-a="editOC" data-v="' + it.id + '" role="button" tabindex="0">' +
+        '<span class="ocn"><span class="grip" data-grip="' + it.id + '" title="Arrastrar para mover" aria-label="Arrastrar para mover">' + I.grip + '</span><span class="num">' + o.n + "</span></span>" +
+        '<span class="td main"><b>' + esc(it.titulo) + "</b>" + (tags.length ? '<span class="tags">' + tags.map(chipEtiq).join("") + "</span>" : "") + "</span>" +
+        '<span class="td rt" data-l="Responsable">' + rich(it.responsable) + '</span><span class="td rt" data-l="Obs.">' + rich(it.detalle) + "</span>" +
+        '<span class="td oc-t"><label class="oc-min"><input type="number" inputmode="numeric" min="0" step="1" data-min="' + it.id + '" value="' + (it.minutos == null ? "" : esc(it.minutos)) + '" placeholder="–" aria-label="Minutos"><small>min</small></label>' +
+        (c.hora ? "<small>≈ " + sumaHora(c.hora, inicio[it.id]) + "</small>" : "") + "</span>" +
         '<span class="td acts"><button class="btn sm ' + (it.hecho ? "" : "ok") + '" data-a="doneOC" data-v="' + it.id + '" aria-label="Marcar hecho">' + (it.hecho ? "↺" : "✓") + '</button><button class="btn sm" data-a="upOC" data-v="' + it.id + '" aria-label="Subir">▲</button><button class="btn sm" data-a="downOC" data-v="' + it.id + '" aria-label="Bajar">▼</button></span></div>';
     });
+    h += '<div class="tr nohover oc-tot"><span></span><span class="td main"><b>Total estimado</b></span><span class="td"></span><span class="td"></span><span class="td oc-t"><b>' + minTxt(total) + "</b></span><span></span></div>";
     return h + "</div>";
   }
   function loadOrden() {
     if (!S.culto) return Promise.resolve();
     return Promise.all([
       db.from("orden_culto").select("*").eq("culto", S.culto).order("orden"),
-      db.from("registro_culto").select("culto,iniciado").eq("culto", S.culto).maybeSingle()
+      db.from("registro_culto").select("culto,iniciado").eq("culto", S.culto).maybeSingle(),
+      loadEtiq()
     ]).then(function (r) {
+      if (S.drag) return; // mientras se arrastra no se redibuja
       var nuevo = r[0].data || [], viejo = S.rows.orden, mismo = S.ordenDe === S.culto && viejo;
       // lo que cambió desde otro aparato se marca «Actualizado» unos segundos (marcar ✓ no cuenta)
       if (mismo) {
         var antes = {}; viejo.forEach(function (x, i) { antes[x.id] = { x: x, i: i }; });
         nuevo.forEach(function (x, i) {
           var a = antes[x.id];
-          if (!a || a.x.titulo !== x.titulo || a.x.responsable !== x.responsable || a.x.detalle !== x.detalle || a.i !== i) S.upd[x.id] = Date.now() + 9000;
+          if (!a || a.x.titulo !== x.titulo || a.x.responsable !== x.responsable || a.x.detalle !== x.detalle || String(a.x.minutos) !== String(x.minutos) || JSON.stringify(a.x.etiquetas) !== JSON.stringify(x.etiquetas) || a.i !== i) S.upd[x.id] = Date.now() + 9000;
         });
         if (Object.keys(S.upd).length) { clearTimeout(S.updT); S.updT = setTimeout(function () { S.upd = {}; if (S.pulpito || S.view === "orden") render(); }, 9200); }
       }
@@ -594,21 +695,168 @@
     return vivo;
   }
   function avisarCambio() { try { canalVivo().send({ type: "broadcast", event: "cambio", payload: { culto: S.culto } }); } catch (e) {} }
+  function tagsPick() {
+    return etiq().map(function (e) { return '<button type="button" class="tag ' + (S.ocTags.indexOf(e.id) >= 0 ? "on" : "") + '" style="--tc:' + esc(e.color) + '" data-a="ocTagT" data-v="' + e.id + '">' + esc(e.nombre) + "</button>"; }).join("");
+  }
   function openOC(item) {
-    var r = item || { titulo: "", responsable: "", detalle: "", hora: "" };
+    var r = item || { titulo: "", responsable: "", detalle: "", hora: "", minutos: null, etiquetas: [] };
+    S.ocTags = (Array.isArray(r.etiquetas) ? r.etiquetas : []).slice();
     sheet("<h2>" + (item ? "Momento" : "Nuevo momento") + '</h2><form id="ocForm">' +
       '<label class="f"><span>Actividad</span><input name="titulo" list="momentos" value="' + esc(r.titulo) + '" required placeholder="ej: Alabanza especial"><datalist id="momentos">' + MOMENTOS.map(function (m) { return '<option value="' + esc(m) + '">'; }).join("") + "</datalist></label>" +
-      '<label class="f"><span>Responsable <em>· quién canta, dirige o predica</em></span><input name="responsable" value="' + esc(r.responsable) + '"></label>' +
-      '<label class="f"><span>Observaciones <em>· coros, canción, detalle</em></span><textarea name="detalle">' + esc(r.detalle) + "</textarea></label>" +
+      editorHTML("responsable", "Responsable", "quién canta, dirige o predica", r.responsable) +
+      editorHTML("detalle", "Observaciones", "coros, canción, detalle", r.detalle) +
+      '<div class="two"><label class="f"><span>Tiempo estimado <em>· en minutos</em></span><input name="minutos" type="number" inputmode="numeric" min="0" step="1" value="' + (r.minutos == null ? "" : esc(r.minutos)) + '" placeholder="ej: 10"></label><span></span></div>' +
+      '<div class="f"><span>Etiquetas <em>· tocá para poner o sacar</em></span><div class="oc-tags" id="ocTagsPick">' + tagsPick() + "</div>" +
+      '<div class="oc-newtag"><input id="ocNewTag" placeholder="Nueva etiqueta…" maxlength="30"><button type="button" class="btn sm" data-a="ocTagNew">' + I.plus + " Crear</button></div></div>" +
       '<div class="acts">' + (item ? '<button type="button" class="btn bad" data-a="delOC" data-v="' + item.id + '">Borrar</button>' : "<span></span>") + '<div style="display:flex;gap:8px"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn orange" type="submit">Guardar</button></div></div></form>');
     S.editingOC = item || null;
+    Array.prototype.forEach.call(document.querySelectorAll("#sheet .rte-in"), function (el) { el.setAttribute("data-ini", el.innerHTML); });
+    try { document.execCommand("styleWithCSS", false, false); } catch (e) {}
     if (!item) setTimeout(function () { var x = $("#sheet input"); if (x) x.focus(); }, 60);
   }
+  function guardarOrden(items) {
+    Promise.all(items.map(function (x, k) { return x.orden !== k ? db.from("orden_culto").update({ orden: k }).eq("id", x.id) : null; })).then(function (rs) {
+      var err = rs.filter(function (r) { return r && r.error; })[0];
+      if (err) { toast("No se pudo guardar el orden: " + err.error.message); loadOrden().then(render); return; }
+      items.forEach(function (x, k) { x.orden = k; }); avisarCambio();
+    });
+  }
   function moveOC(id, dir) {
+    if (ocFiltrando()) { toast("Para mover, quitá los filtros"); return; }
     var items = S.rows.orden || [], i = items.findIndex(function (x) { return x.id === id; }), j = i + dir;
     if (i < 0 || j < 0 || j >= items.length) return;
     var a = items[i]; items[i] = items[j]; items[j] = a; render();
-    Promise.all(items.map(function (x, k) { return x.orden !== k ? db.from("orden_culto").update({ orden: k }).eq("id", x.id) : null; })).then(function () { items.forEach(function (x, k) { x.orden = k; }); avisarCambio(); });
+    guardarOrden(items);
+  }
+  /* Arrastrar una fila desde los puntitos (mouse, dedo o lápiz) */
+  function dragOC(e, grip) {
+    if (ocFiltrando()) { toast("Para arrastrar, quitá los filtros"); return; }
+    var row = grip.closest(".tr"), list = $("#ocList"); if (!row || !list) return;
+    e.preventDefault();
+    S.drag = true;
+    var rc = row.getBoundingClientRect(), offY = e.clientY - rc.top;
+    var ph = document.createElement("div"); ph.className = "tr oc-ph"; ph.style.height = rc.height + "px";
+    list.insertBefore(ph, row);
+    row.classList.add("dragging");
+    row.style.cssText = "position:fixed;left:" + rc.left + "px;top:" + rc.top + "px;width:" + rc.width + "px;z-index:60";
+    var lastY = e.clientY, scr = null;
+    function place(y) {
+      row.style.top = (y - offY) + "px";
+      var rows = Array.prototype.filter.call(list.querySelectorAll(".tr[data-id]"), function (r) { return r !== row; }), target = null;
+      for (var i = 0; i < rows.length; i++) { var b = rows[i].getBoundingClientRect(); if (y < b.top + b.height / 2) { target = rows[i]; break; } }
+      if (target) { if (ph.nextSibling !== target) list.insertBefore(ph, target); }
+      else { var tot = list.querySelector(".oc-tot"); list.insertBefore(ph, tot); }
+    }
+    function mv(ev) { lastY = ev.clientY; place(lastY); }
+    scr = setInterval(function () {
+      if (lastY < 80) { window.scrollBy(0, -14); place(lastY); } else if (lastY > innerHeight - 80) { window.scrollBy(0, 14); place(lastY); }
+    }, 30);
+    function up() {
+      clearInterval(scr);
+      document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
+      list.insertBefore(row, ph); ph.parentNode.removeChild(ph); row.style.cssText = ""; row.classList.remove("dragging");
+      S.drag = false;
+      var ids = Array.prototype.map.call(list.querySelectorAll(".tr[data-id]"), function (r) { return r.getAttribute("data-id"); });
+      var by = {}; (S.rows.orden || []).forEach(function (x) { by[x.id] = x; });
+      var items = ids.map(function (id) { return by[id]; }).filter(Boolean);
+      if (items.length !== (S.rows.orden || []).length) { loadOrden().then(render); return; }
+      var cambio = items.some(function (x, k) { return x !== S.rows.orden[k]; });
+      S.rows.orden = items; render();
+      if (cambio) guardarOrden(items);
+    }
+    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+  }
+  document.addEventListener("pointerdown", function (e) {
+    var g = e.target.closest && e.target.closest("[data-grip]");
+    if (g && (e.button === 0 || e.pointerType !== "mouse")) dragOC(e, g);
+  });
+  /* Botones de formato: no sacan el foco del texto */
+  document.addEventListener("mousedown", function (e) {
+    var b = e.target.closest && e.target.closest("[data-cmd]"); if (!b) return;
+    e.preventDefault();
+    var ed = b.closest(".rte").querySelector(".rte-in"); if (document.activeElement !== ed) ed.focus();
+    document.execCommand(b.getAttribute("data-cmd"), false, null);
+  });
+  /* Minutos desde la tabla: se guardan al salir del casillero */
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.id === "ocSort") { ocFiltro().sort = t.value; render(); return; }
+    if (!t.getAttribute || !t.getAttribute("data-min")) return;
+    var id = t.getAttribute("data-min"), it = (S.rows.orden || []).filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    var v = t.value.trim() === "" ? null : Math.max(0, Math.round(Number(t.value.replace(",", "."))));
+    if (v !== null && isNaN(v)) return;
+    if (v === (it.minutos == null ? null : Number(it.minutos))) return;
+    it.minutos = v;
+    db.from("orden_culto").update({ minutos: v }).eq("id", id).then(function (r) { if (r.error) return toast("No se guardó el tiempo: " + r.error.message); avisarCambio(); render(); });
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.id !== "ocQ") return;
+    ocFiltro().q = e.target.value; var pos = e.target.selectionStart; render();
+    var q = $("#ocQ"); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} }
+  });
+
+  /* Administrar etiquetas */
+  function openTags() {
+    sheet('<h2>Etiquetas</h2><p class="lead" style="margin-bottom:12px">Creá etiquetas de colores (por ejemplo «Coros», «Popurrí», «Especial») para marcar los momentos y después filtrar por ellas.</p><div id="tagsBox">' + tagsBoxHTML() + "</div>" +
+      '<div class="oc-newtag" style="margin-top:12px"><input id="tagNuevo" placeholder="Nombre de la etiqueta nueva…" maxlength="30"><button type="button" class="btn sm orange" data-a="tagAdd">' + I.plus + " Crear</button></div>" +
+      '<div class="acts"><span></span><button type="button" class="btn" data-a="close">Listo</button></div>');
+  }
+  function tagsBoxHTML() {
+    if (!etiq().length) return '<div class="empty">Todavía no hay etiquetas.</div>';
+    return etiq().map(function (e) {
+      return '<div class="tag-row"><input value="' + esc(e.nombre) + '" data-tagname="' + e.id + '" maxlength="30" aria-label="Nombre"><div class="sw">' +
+        COLORES.map(function (col) { return '<button type="button" class="' + (col.toLowerCase() === String(e.color).toLowerCase() ? "on" : "") + '" style="background:' + col + '" data-a="tagColor" data-v="' + e.id + "|" + col + '" aria-label="Color"></button>'; }).join("") +
+        '</div><button type="button" class="btn sm bad" data-a="tagDel" data-v="' + e.id + '">Borrar</button></div>';
+    }).join("");
+  }
+  function loadEtiq() { return db.from("oc_etiquetas").select("*").order("orden").order("nombre").then(function (r) { if (!r.error) S.lookups.etiq = r.data || []; }); }
+  function crearEtiq(nombre) {
+    nombre = (nombre || "").trim(); if (!nombre) return Promise.resolve(null);
+    var col = COLORES[etiq().length % COLORES.length];
+    return db.from("oc_etiquetas").insert({ nombre: nombre, color: col, orden: etiq().length + 1 }).then(function (r) {
+      if (r.error) { toast("No se pudo crear: " + r.error.message); return null; }
+      var n = (r.data && r.data[0]) || null; return loadEtiq().then(function () { return n; });
+    });
+  }
+  document.addEventListener("focusout", function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute("data-tagname"); if (!id) return;
+    var t = etiq().filter(function (x) { return x.id === id; })[0], v = e.target.value.trim();
+    if (!t || !v || v === t.nombre) return;
+    t.nombre = v; db.from("oc_etiquetas").update({ nombre: v }).eq("id", id).then(function (r) { if (r.error) toast(r.error.message); render(); });
+  });
+
+  /* Imprimir / PDF: una tabla prolija (no una captura de la página) */
+  function printOC(todos) {
+    var w = window.open("", "_blank");
+    if (!w) { toast("Permití las ventanas emergentes para imprimir"); return; }
+    w.document.write("<p style='font:16px sans-serif;padding:20px'>Preparando…</p>");
+    var cultos = todos ? (S.lookups.cultos || []) : [elCulto()].filter(Boolean);
+    Promise.all(cultos.map(function (c) { return c.id === S.culto && S.rows.orden ? Promise.resolve({ data: S.rows.orden }) : db.from("orden_culto").select("*").eq("culto", c.id).order("orden"); })).then(function (rs) {
+      var secs = cultos.map(function (c, k) {
+        var items = rs[k].data || [], acum = 0, total = items.reduce(function (s, x) { return s + (Number(x.minutos) || 0); }, 0);
+        var filas = items.map(function (it, i) {
+          var hi = c.hora ? sumaHora(c.hora, acum) : ""; acum += Number(it.minutos) || 0;
+          return "<tr><td class='n'>" + (i + 1) + "</td><td class='h'>" + hi + "</td><td><b>" + esc(it.titulo) + "</b>" + (etiqDe(it).length ? "<div class='tg'>" + etiqDe(it).map(chipEtiq).join("") + "</div>" : "") + "</td><td>" + rich(it.responsable) + "</td><td>" + rich(it.detalle) + "</td><td class='m'>" + (Number(it.minutos) ? Math.round(it.minutos) + "′" : "") + "</td></tr>";
+        }).join("");
+        return "<section><header><div><p class='k'>" + esc(cultoCorto(c)) + " · " + esc(new Date(c.fecha + "T12:00:00").toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" })) + (c.hora ? " · " + esc(c.hora.slice(0, 5)) : "") + "</p><h2>" + esc(c.titulo) + "</h2></div>" +
+          "<div class='dur'><small>Duración estimada</small><b>" + minTxt(total) + "</b>" + (c.hora && total ? "<small>termina ≈ " + sumaHora(c.hora, total) + "</small>" : "") + "</div></header>" +
+          (items.length ? "<table><thead><tr><th>#</th><th>Hora</th><th>Momento</th><th>Responsable</th><th>Observaciones</th><th>Min</th></tr></thead><tbody>" + filas + "</tbody><tfoot><tr><td colspan='5'>Total estimado</td><td class='m'>" + minTxt(total) + "</td></tr></tfoot></table>" : "<p class='vacio'>Sin momentos cargados.</p>") + "</section>";
+      }).join("");
+      var css = "@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Poppins,Arial,sans-serif;color:#1F0F0C;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
+        ".top{display:flex;align-items:center;gap:12px;border-bottom:3px solid #E86A17;padding-bottom:8px;margin-bottom:12px}.top img{width:40px;height:40px;border-radius:8px}.top h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:500;text-transform:uppercase;font-size:17pt;color:#8E2A1F;line-height:1}.top p{font-size:9pt;color:#6B5751}" +
+        ".bt{position:fixed;top:10px;right:10px;display:flex;gap:8px}.bt button{font:600 13px Poppins,Arial;padding:10px 16px;border:0;border-radius:999px;background:#E86A17;color:#fff;cursor:pointer}.bt button+button{background:#eee;color:#222}@media print{.bt{display:none}}@media screen{body{padding:28px;max-width:1200px;margin:0 auto}}" +
+        "section{margin-bottom:16px}section+section{break-before:page}header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:8px}.k{font-size:9pt;text-transform:uppercase;letter-spacing:.06em;color:#B4511A;font-weight:600}h2{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:500;font-size:15pt;text-transform:uppercase;line-height:1.1}" +
+        ".dur{text-align:right;background:#F6EFE6;border-radius:10px;padding:6px 12px}.dur small{display:block;font-size:8pt;color:#6B5751}.dur b{font-family:Oswald,'Arial Narrow',sans-serif;font-size:15pt;color:#8E2A1F;font-weight:500}" +
+        "table{width:100%;border-collapse:collapse}thead{display:table-header-group}th{background:#8E2A1F;color:#fff;font-size:8.5pt;text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:6px 8px}td{padding:6px 8px;border-bottom:1px solid #E7DCCF;vertical-align:top;line-height:1.35}tr{break-inside:avoid}tbody tr:nth-child(even) td{background:#FBF6F0}" +
+        "td.n{width:28px;font-weight:700;color:#8E2A1F}td.h{width:54px;color:#6B5751;white-space:nowrap}td.m{width:58px;text-align:right;white-space:nowrap;font-weight:600}th:nth-child(3){width:24%}th:nth-child(4){width:20%}" +
+        "td ul,td ol{padding-left:16px;margin:2px 0}tfoot td{font-weight:700;background:#F6EFE6;border-bottom:0;text-align:right}.tg{margin-top:3px}.tag{display:inline-block;font-size:7.5pt;font-weight:600;color:#fff;background:var(--tc);border-radius:999px;padding:1px 7px;margin:0 3px 2px 0}.vacio{color:#6B5751;font-style:italic}";
+      var doc = "<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Orden de culto · Convención Nacional Uruguay 2026</title><link rel='stylesheet' href='" + ROOT + "fonts.css'><style>" + css + "</style></head><body>" +
+        "<div class='bt'><button onclick='print()'>Imprimir / Guardar PDF</button><button onclick='close()'>Cerrar</button></div>" +
+        "<div class='top'><img src='" + ROOT + "img/logo.png' alt=''><div><h1>Orden de culto</h1><p>Convención Nacional Uruguay 2026 · «Transformados a su imagen» · impreso el " + esc(new Date().toLocaleString("es-UY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "</p></div></div>" +
+        secs + "</body></html>";
+      w.document.open(); w.document.write(doc); w.document.close();
+      setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 700);
+    });
   }
 
   /* ---------------- Pantalla del púlpito ---------------- */
@@ -629,7 +877,7 @@
       '<div class="pp-clock" id="ppClock">' + hhmm(now) + '</div><div class="pp-timer"><small>Desde el inicio</small><span id="ppTimer">' + dur(now - S.iniciado) + "</span></div>" +
       '<div class="pp-btns"><button data-a="closePulpito">Salir</button><button data-a="reiniciar">Reiniciar cronómetro</button></div></div></aside>' +
       '<ol class="pp-list">' + (items.length ? items.map(function (it, i) {
-        return '<li class="' + (it.hecho ? "done" : i === cur ? "now" : "") + (S.upd[it.id] ? " upd" : "") + '" data-a="doneOC" data-v="' + it.id + '"><span class="k">' + (i + 1) + "</span><div><b>" + esc(it.titulo) + "</b>" + (it.responsable ? '<span class="resp">' + esc(it.responsable) + "</span>" : "") + (it.detalle ? '<span class="obs">' + esc(it.detalle) + "</span>" : "") + "</div>" + (S.upd[it.id] ? '<span class="updb">Actualizado</span>' : "") + "</li>";
+        return '<li class="' + (it.hecho ? "done" : i === cur ? "now" : "") + (S.upd[it.id] ? " upd" : "") + '" data-a="doneOC" data-v="' + it.id + '"><span class="k">' + (i + 1) + "</span><div><b>" + esc(it.titulo) + "</b>" + (it.responsable ? '<span class="resp rt">' + rich(it.responsable) + "</span>" : "") + (it.detalle ? '<span class="obs rt">' + rich(it.detalle) + "</span>" : "") + "</div>" + (S.upd[it.id] ? '<span class="updb">Actualizado</span>' : "") + "</li>";
       }).join("") : "<li><div><b>Todavía no hay orden cargado para este culto.</b></div></li>") + "</ol>" +
       '<button id="ppJump" class="pp-jump" data-a="ppJump" hidden aria-label="Ir al momento actual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span>Momento actual</span></button></div>';
   }
@@ -673,7 +921,10 @@
     if (SEC) {
       // Secretaría: además del aviso instantáneo, revisa cada 5 segundos por las dudas
       clearInterval(pollT);
-      pollT = setInterval(function () { if ((S.view === "orden" || S.pulpito) && document.visibilityState === "visible" && !$("#sheet")) loadOrden().then(render); }, 5000);
+      pollT = setInterval(function () {
+        var act = document.activeElement, escribiendo = act && (act.id === "ocQ" || (act.getAttribute && act.getAttribute("data-min")));
+        if ((S.view === "orden" || S.pulpito) && document.visibilityState === "visible" && !$("#sheet") && !S.drag && !escribiendo) loadOrden().then(function () { if (!S.drag) render(); });
+      }, 5000);
       return;
     }
     if (channel) sb.removeChannel(channel);
@@ -785,7 +1036,27 @@
       case "pickCulto": S.culto = v; S.rows.orden = null; render(); loadOrden().then(render); break;
       case "pickCultoP": S.culto = v; loadOrden().then(render); break;
       case "newOC": openOC(null); break;
-      case "editOC": if (e.target.closest("button")) return; openOC((S.rows.orden || []).filter(function (x) { return x.id === v; })[0]); break;
+      case "printOC":
+        sheet('<h2>Imprimir orden de culto</h2><p class="lead">Se abre una tabla prolija para imprimir o guardar como PDF (en la ventana de imprimir elegí «Guardar como PDF»).</p><div style="display:grid;gap:10px"><button class="btn orange" data-a="printUno">' + I.print + " Solo este culto</button><button class=\"btn\" data-a=\"printTodos\">" + I.print + ' Todos los cultos</button></div><div class="acts"><span></span><button type="button" class="btn" data-a="close">Cancelar</button></div>');
+        break;
+      case "printUno": closeForm(); printOC(false); break;
+      case "printTodos": closeForm(); printOC(true); break;
+      case "tagsOC": loadEtiq().then(openTags); break;
+      case "ocTagF": var tf = ocFiltro().tags, ti = tf.indexOf(v); if (ti >= 0) tf.splice(ti, 1); else tf.push(v); render(); break;
+      case "ocClear": S.ocF = { q: "", tags: [], sort: "orden" }; render(); break;
+      case "ocTagT": var tt = S.ocTags || [], tk = tt.indexOf(v); if (tk >= 0) tt.splice(tk, 1); else tt.push(v); $("#ocTagsPick").innerHTML = tagsPick(); break;
+      case "ocTagNew": var ni = $("#ocNewTag"); crearEtiq(ni.value).then(function (n) { if (!n) return; S.ocTags.push(n.id); ni.value = ""; $("#ocTagsPick").innerHTML = tagsPick(); }); break;
+      case "tagAdd": var na = $("#tagNuevo"); crearEtiq(na.value).then(function (n) { if (!n) return; na.value = ""; $("#tagsBox").innerHTML = tagsBoxHTML(); render(); }); break;
+      case "tagColor":
+        var pc = v.split("|"), te = etiq().filter(function (x) { return x.id === pc[0]; })[0]; if (!te) return;
+        te.color = pc[1]; $("#tagsBox").innerHTML = tagsBoxHTML(); render();
+        db.from("oc_etiquetas").update({ color: pc[1] }).eq("id", pc[0]).then(function (r) { if (r.error) toast(r.error.message); });
+        break;
+      case "tagDel":
+        if (!confirm("¿Borrar esta etiqueta? Los momentos no se borran, solo dejan de mostrarla.")) return;
+        db.from("oc_etiquetas").delete().eq("id", v).then(function (r) { if (r.error) return toast(r.error.message); ocFiltro().tags = ocFiltro().tags.filter(function (x) { return x !== v; }); loadEtiq().then(function () { $("#tagsBox").innerHTML = tagsBoxHTML(); render(); }); });
+        break;
+      case "editOC": if (e.target.closest("button, input, label, [data-grip]")) return; openOC((S.rows.orden || []).filter(function (x) { return x.id === v; })[0]); break;
       case "delOC": if (!confirm("¿Borrar este momento?")) return; db.from("orden_culto").delete().eq("id", v).then(function () { closeForm(); avisarCambio(); loadOrden().then(render); }); break;
       case "doneOC":
         e.stopPropagation();
@@ -831,7 +1102,13 @@
       var ups = (S.rows.ajustes || []).filter(function (r) { return f.elements[r.clave] && f.elements[r.clave].value !== r.valor; }).map(function (r) { return db.from("ajustes").update({ valor: f.elements[r.clave].value.trim() }).eq("clave", r.clave); });
       Promise.all(ups).then(function () { toast(ups.length ? "Ajustes guardados" : "No hubo cambios"); go("ajustes"); });
     } else if (f.id === "ocForm") {
-      var d = { titulo: f.titulo.value.trim(), responsable: f.responsable.value.trim(), detalle: f.detalle.value.trim() };
+      var org = S.editingOC || {}, ed = function (n) { return f.querySelector('.rte-in[data-name="' + n + '"]'); };
+      var mv = f.minutos.value.trim(), mn = mv === "" ? null : Math.max(0, Math.round(Number(mv.replace(",", "."))));
+      var d = { titulo: f.titulo.value.trim(), responsable: leerEditor(ed("responsable"), org.responsable), detalle: leerEditor(ed("detalle"), org.detalle), minutos: isNaN(mn) ? null : mn, etiquetas: (S.ocTags || []).slice() };
+      if (S.editingOC) { // solo se manda lo que cambió: no se pisa lo que otra persona esté editando
+        Object.keys(d).forEach(function (k) { var a = org[k], b = d[k]; if (k === "etiquetas" ? JSON.stringify(a || []) === JSON.stringify(b) : String(a == null ? "" : a) === String(b == null ? "" : b)) delete d[k]; });
+        if (!Object.keys(d).length) { closeForm(); return; }
+      }
       var q = S.editingOC ? db.from("orden_culto").update(d).eq("id", S.editingOC.id) : db.from("orden_culto").insert(Object.assign(d, { culto: S.culto, orden: (S.rows.orden || []).length }));
       q.then(function (r) { if (r.error) return toast(r.error.message); closeForm(); avisarCambio(); loadOrden().then(render); });
     } else if (f.dataset.culto) {
