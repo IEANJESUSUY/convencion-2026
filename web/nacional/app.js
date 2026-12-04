@@ -1170,8 +1170,8 @@
         '<div class="bot-acts">' + btn("goDay", D.evento.inicio, I.cal + "Ver programa completo") + "</div>";
     }
     // 6. Comer
-    if (has(/comer|comida|almuerz|almorz|cena|merienda|hambre|restaurant|parrilla/)) {
-      return "Cerca del teatro hay zonas con muchas opciones para comer, para que cada uno elija:<ul>" + D.lugares.filter(function (l) { return l.cat === "comida"; }).map(function (l) { return "<li><b>" + esc(l.nombre) + "</b> · " + esc(timeText(l)) + "</li>"; }).join("") + "</ul>" +
+    if (has(/comer|comem|comam|comida|almuerz|almorz|cena|merienda|hambre|restaurant|parrilla|chivito|pizza|hamburgues/)) {
+      return "Cerca del Teatro Cervantes hay lugares buenos, económicos y para ir en familia. En el mapa ves cada uno, cómo llegar y su perfil en Google:<ul>" + D.lugares.filter(function (l) { return l.cat === "comida"; }).map(function (l) { return "<li><b>" + esc(l.nombre) + "</b> · " + esc(timeText(l)) + "</li>"; }).join("") + "</ul>" +
         '<div class="bot-acts">' + btn("tab", "mapa", I.map + "Ver en el mapa") + "</div>";
     }
     // 7. Fotos
@@ -1212,7 +1212,7 @@
     if (has(/gracias|dios te bendiga|amen/)) return "¡Amén! Dios te bendiga. Acá estoy para lo que necesites.";
     return "No estoy seguro de haber entendido. Probá con una de estas preguntas" + (encargadoBtns() ? ", o escribile directamente a tu pastor:" + encargadoBtns() : ".");
   }
-  var QUICK = { es: ["¿Qué sigue ahora?", "¿A qué hora son los cultos?", "¿Cómo llego al teatro?", "¿Dónde comemos?", "Mandar fotos", "Canciones", "Necesito oración", "Lugares para conocer", "Emergencia"] };
+  var QUICK = { es: ["¿Qué sigue ahora?", "¿A qué hora son los cultos?", "¿Cómo llego al teatro?", "¿Dónde puedo comer?", "Mandar fotos", "Canciones", "Necesito oración", "Lugares para conocer", "Emergencia"] };
   function chatGreeting() {
     var p = person();
     return (p.visita ? "¡Hola! Bienvenido. " : "¡Hola, hermanos de " + esc(p.nombre) + "! ") + "Soy el asistente de la convención. Preguntame lo que quieras: horarios de los cultos, cómo llegar al teatro, dónde comer…" +

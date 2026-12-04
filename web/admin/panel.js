@@ -299,7 +299,7 @@
   /* Cuadritos de la pantalla de inicio */
   var TILES = {
     secretaria: [
-      { v: "registro", i: "chart", t: "Datos del culto", d: "Asistencia, ofrenda, llenos del Espíritu Santo y promesas de bautismo" },
+      { v: "registro", i: "chart", t: "Datos del culto", d: "Asistencia, ofrenda, llenos del Espíritu Santo, arrepentidos y reconciliados" },
       { v: "orden", i: "list", t: "Orden de culto", d: "El orden de cada culto, en tabla" },
       { v: "pulpitoGo", i: "tablet", t: "Pantalla del púlpito", d: "Para la tablet: el orden en grande, con reloj" },
       { v: "notas", i: "note", t: "Notas", d: "Observaciones, recomendaciones y problemas" },
@@ -939,18 +939,33 @@
   function registroHTML() {
     var regs = {};
     (S.rows.registro || []).forEach(function (r) { regs[r.culto] = r; });
-    var tot = { a: 0, o: 0, l: 0, p: 0 };
-    Object.keys(regs).forEach(function (k) { var r = regs[k]; tot.a += r.asistencia || 0; tot.o += Number(r.ofrenda) || 0; tot.l += r.llenos || 0; tot.p += r.promesas || 0; });
-    var h = '<p class="lead">Elegí el culto y cargá sus datos. Solo lo ve secretaría.</p><div class="stat"><div><b>' + tot.a + "</b><span>Asistencia total</span></div><div><b>$ " + tot.o.toLocaleString("es-UY") + "</b><span>Ofrendas</span></div><div><b>" + tot.l + "</b><span>Llenos del Espíritu Santo</span></div><div><b>" + tot.p + "</b><span>Promesas de bautismo</span></div></div>";
+    // datos fijos + los que agrega Secretaría (se guardan en «extras»)
+    var campos = [{ k: "asistencia", l: "Asistencia" }, { k: "ofrenda", l: "Ofrenda ($)", dec: true, plata: true }, { k: "llenos", l: "Llenos del Espíritu Santo" }, { k: "arrepentidos", l: "Arrepentidos" }, { k: "reconciliados", l: "Reconciliados" }]
+      .concat((S.rows.campos || []).map(function (x) { return { k: "x_" + x.id, id: x.id, l: x.nombre, dec: x.decimales, extra: true }; }));
+    function val(r, cp) { if (!r) return null; var v = cp.extra ? (r.extras || {})[cp.id] : r[cp.k]; return v == null || v === "" ? null : Number(v); }
+    function fmt(cp, v) { return v == null ? "—" : cp.plata ? "$ " + Number(v).toLocaleString("es-UY") : Number(v).toLocaleString("es-UY"); }
+    var h = '<p class="lead">Elegí el culto y cargá sus datos. Solo lo ve secretaría. Con «Agregar otro dato» podés sumar lo que necesites contar.</p><div class="stat">' +
+      campos.map(function (cp) { var t = 0; Object.keys(regs).forEach(function (k) { t += val(regs[k], cp) || 0; }); return "<div><b>" + fmt(cp, t) + "</b><span>" + esc(cp.l) + (cp.k === "asistencia" ? " total" : "") + "</span></div>"; }).join("") + "</div>";
     h += '<div style="margin-top:18px">' + cultoSel() + "</div>";
     var c = elCulto(); if (!c) return h;
     var r = regs[c.id] || {};
-    function num(k, l, dec) { return '<label class="f big"><span>' + l + '</span><input type="number" inputmode="' + (dec ? "decimal" : "numeric") + '" step="any" name="' + k + '" value="' + esc(r[k] == null ? "" : r[k]) + '" placeholder="0"></label>'; }
-    h += '<form class="panelbox" data-culto="' + c.id + '"><h2 class="h" style="margin-top:0">' + esc(c.titulo) + '</h2><div class="two">' + num("asistencia", "Asistencia") + num("ofrenda", "Ofrenda ($)", true) + num("llenos", "Llenos del Espíritu Santo") + num("promesas", "Promesas de bautismo") + "</div>" +
+    function num(cp) {
+      var v = val(r, cp);
+      return '<label class="f big"><span>' + esc(cp.l) + (cp.extra ? ' <button type="button" class="campo-x" data-a="campoDel" data-v="' + cp.id + '" aria-label="Quitar este dato">✕</button>' : "") + '</span><input type="number" inputmode="' + (cp.dec ? "decimal" : "numeric") + '" step="any" name="' + cp.k + '" value="' + (v == null ? "" : esc(v)) + '" placeholder="0"></label>';
+    }
+    h += '<form class="panelbox" data-culto="' + c.id + '"><h2 class="h" style="margin-top:0">' + esc(c.titulo) + '</h2><div class="two">' + campos.map(num).join("") + "</div>" +
+      '<button type="button" class="btn" data-a="campoNew" style="margin-bottom:14px">' + I.plus + " Agregar otro dato</button>" +
       '<label class="f"><span>Notas del culto</span><textarea name="notas">' + esc(r.notas || "") + '</textarea></label><button class="btn orange" type="submit" style="width:100%">Guardar datos del culto</button></form>';
-    h += '<h2 class="h">Resumen por culto</h2><div class="tbl" style="--cols:minmax(160px,2fr) repeat(4, minmax(80px,1fr))"><div class="tr th"><span>Culto</span><span>Asistencia</span><span>Ofrenda</span><span>Llenos</span><span>Promesas</span></div>' +
-      (S.lookups.cultos || []).map(function (x) { var y = regs[x.id] || {}; function v(k) { return y[k] == null ? "—" : k === "ofrenda" ? "$ " + Number(y[k]).toLocaleString("es-UY") : y[k]; } return '<div class="tr nohover"><span class="td main"><b>' + esc(cultoCorto(x)) + '</b></span><span class="td" data-l="Asistencia">' + v("asistencia") + '</span><span class="td" data-l="Ofrenda">' + v("ofrenda") + '</span><span class="td" data-l="Llenos">' + v("llenos") + '</span><span class="td" data-l="Promesas">' + v("promesas") + "</span></div>"; }).join("") + "</div>";
+    h += '<h2 class="h">Resumen por culto</h2><div class="tbl" style="--cols:minmax(160px,2fr) repeat(' + campos.length + ', minmax(80px,1fr))"><div class="tr th"><span>Culto</span>' + campos.map(function (cp) { return "<span>" + esc(cp.l.replace(" del Espíritu Santo", "").replace(" ($)", "")) + "</span>"; }).join("") + "</div>" +
+      (S.lookups.cultos || []).map(function (x) { var y = regs[x.id]; return '<div class="tr nohover"><span class="td main"><b>' + esc(cultoCorto(x)) + "</b></span>" + campos.map(function (cp) { return '<span class="td" data-l="' + esc(cp.l) + '">' + fmt(cp, val(y, cp)) + "</span>"; }).join("") + "</div>"; }).join("") + "</div>";
     return h;
+  }
+  function loadCampos() { return db.from("registro_campos").select("*").order("orden").order("creado").then(function (r) { S.rows.campos = r.error ? [] : r.data || []; }); }
+  function openCampo() {
+    sheet('<h2>Agregar otro dato</h2><form id="campoForm"><label class="f"><span>¿Qué querés contar?</span><input name="nombre" required maxlength="40" placeholder="ej: Bautizados, Niños presentados, Visitas"></label>' +
+      '<label class="check"><input type="checkbox" name="decimales"> Puede llevar decimales (por ejemplo, plata)</label>' +
+      '<div class="acts"><span></span><div style="display:flex;gap:8px"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn orange" type="submit">Agregar</button></div></div></form>');
+    setTimeout(function () { var x = $("#sheet input"); if (x) x.focus(); }, 60);
   }
 
   /* ---------------- Objetos extraviados ---------------- */
@@ -989,7 +1004,7 @@
     S.view = v; render(); window.scrollTo(0, 0);
     var p;
     if (v === "orden") p = loadLookups().then(function () { pickDefaultCulto(); return loadOrden(); }).then(subscribeOrden);
-    else if (v === "registro") p = loadLookups().then(function () { pickDefaultCulto(); return db.from("registro_culto").select("*"); }).then(function (r) { S.rows.registro = r.data || []; });
+    else if (v === "registro") p = Promise.all([loadLookups(), loadCampos()]).then(function () { pickDefaultCulto(); return db.from("registro_culto").select("*"); }).then(function (r) { S.rows.registro = r.data || []; });
     else if (v === "perdidos") p = db.from("avisos").select("*").in("tipo", ["perdido", "encontrado"]).order("creado", { ascending: false }).then(function (r) { S.rows.perdidos = r.data || []; });
     else if (v === "avisosSec") p = db.from("avisos").select("*").order("creado", { ascending: false }).limit(30).then(function (r) { S.rows.avisos = r.data || []; });
     else if (v === "ajustes") p = db.from("ajustes").select("*").order("clave").then(function (r) { S.rows.ajustes = r.data || []; });
@@ -1070,6 +1085,12 @@
       case "iniciar": setInicio(new Date()); break;
       case "reiniciar": if (confirm("¿Volver a la pantalla de bienvenida y reiniciar el cronómetro?")) setInicio(null); break;
       case "newPerdido": openPerdido(); break;
+      case "campoNew": openCampo(); break;
+      case "campoDel":
+        e.preventDefault();
+        if (!confirm("¿Quitar este dato de la lista? Los números que ya se cargaron no se borran de la base.")) return;
+        db.from("registro_campos").delete().eq("id", v).then(function (r) { if (r.error) return toast(r.error.message); loadCampos().then(render); });
+        break;
       case "perdidoOk": db.from("avisos").update({ activo: false }).eq("id", v).then(function () { toast("Listo, ya no aparece en las apps"); go(S.view); }); break;
     }
   });
@@ -1113,8 +1134,13 @@
       q.then(function (r) { if (r.error) return toast(r.error.message); closeForm(); avisarCambio(); loadOrden().then(render); });
     } else if (f.dataset.culto) {
       var n = function (k) { var x = f.elements[k].value.trim(); return x === "" ? null : Number(x.replace(",", ".")); };
-      db.from("registro_culto").upsert({ culto: f.dataset.culto, asistencia: n("asistencia"), ofrenda: n("ofrenda"), llenos: n("llenos"), promesas: n("promesas"), notas: f.elements.notas.value.trim() }, { onConflict: "culto" })
+      var prev = (S.rows.registro || []).filter(function (x) { return x.culto === f.dataset.culto; })[0] || {}, ex = Object.assign({}, prev.extras || {});
+      (S.rows.campos || []).forEach(function (cp) { var el = f.elements["x_" + cp.id]; if (el) ex[cp.id] = n("x_" + cp.id); });
+      db.from("registro_culto").upsert({ culto: f.dataset.culto, asistencia: n("asistencia"), ofrenda: n("ofrenda"), llenos: n("llenos"), arrepentidos: n("arrepentidos"), reconciliados: n("reconciliados"), extras: ex, notas: f.elements.notas.value.trim() }, { onConflict: "culto" })
         .then(function (r) { if (r.error) return toast(r.error.message); toast("Datos del culto guardados"); go("registro"); });
+    } else if (f.id === "campoForm") {
+      var nom = f.nombre.value.trim(); if (!nom) return;
+      db.from("registro_campos").insert({ nombre: nom, decimales: f.decimales.checked, orden: (S.rows.campos || []).length + 1 }).then(function (r) { if (r.error) return toast(r.error.message); closeForm(); toast("Dato agregado"); loadCampos().then(render); });
     } else if (f.id === "perdForm") {
       var dp = { texto: f.texto.value.trim(), tipo: f.tipo.value, app: "ambas", autor: S.user.email };
       confirmarAviso(dp.texto, "ambas", function () { db.from("avisos").insert(dp).then(function (r) { if (r.error) return toast(r.error.message); closeForm(); toast("Publicado en las apps"); go("perdidos"); }); });

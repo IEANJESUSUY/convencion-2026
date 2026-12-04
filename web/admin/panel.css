@@ -282,3 +282,4 @@ button.tag.on::before { background: #fff; }
   .oc-t { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
 @media print { .top, .bar, .seg, .oc-filt { display: none; } }
+.campo-x { margin-left: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--sand); color: var(--muted); font-size: 12px; vertical-align: middle; }
