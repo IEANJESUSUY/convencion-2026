@@ -299,7 +299,7 @@
   /* Cuadritos de la pantalla de inicio */
   var TILES = {
     secretaria: [
-      { v: "registro", i: "chart", t: "Datos del culto", d: "Asistencia, ofrenda, llenos del Espíritu Santo, arrepentidos y reconciliados" },
+      { v: "registro", i: "chart", t: "Datos del culto", d: "Asistencia (adultos y niños), ofrenda, llenos del Espíritu Santo, arrepentidos y reconciliados" },
       { v: "orden", i: "list", t: "Orden de culto", d: "El orden de cada culto, en tabla" },
       { v: "pulpitoGo", i: "tablet", t: "Pantalla del púlpito", d: "Para la tablet: el orden en grande, con reloj" },
       { v: "notas", i: "note", t: "Notas", d: "Observaciones, recomendaciones y problemas" },
@@ -940,7 +940,7 @@
     var regs = {};
     (S.rows.registro || []).forEach(function (r) { regs[r.culto] = r; });
     // datos fijos + los que agrega Secretaría (se guardan en «extras»)
-    var campos = [{ k: "asistencia", l: "Asistencia" }, { k: "ofrenda", l: "Ofrenda ($)", dec: true, plata: true }, { k: "llenos", l: "Llenos del Espíritu Santo" }, { k: "arrepentidos", l: "Arrepentidos" }, { k: "reconciliados", l: "Reconciliados" }]
+    var campos = [{ k: "adultos", l: "Adultos" }, { k: "ninos", l: "Niños" }, { k: "asistencia", l: "Asistencia" }, { k: "ofrenda", l: "Ofrenda ($)", dec: true, plata: true }, { k: "llenos", l: "Llenos del Espíritu Santo" }, { k: "arrepentidos", l: "Arrepentidos" }, { k: "reconciliados", l: "Reconciliados" }]
       .concat((S.rows.campos || []).map(function (x) { return { k: "x_" + x.id, id: x.id, l: x.nombre, dec: x.decimales, extra: true }; }));
     function val(r, cp) { if (!r) return null; var v = cp.extra ? (r.extras || {})[cp.id] : r[cp.k]; return v == null || v === "" ? null : Number(v); }
     function fmt(cp, v) { return v == null ? "—" : cp.plata ? "$ " + Number(v).toLocaleString("es-UY") : Number(v).toLocaleString("es-UY"); }
@@ -1136,7 +1136,8 @@
       var n = function (k) { var x = f.elements[k].value.trim(); return x === "" ? null : Number(x.replace(",", ".")); };
       var prev = (S.rows.registro || []).filter(function (x) { return x.culto === f.dataset.culto; })[0] || {}, ex = Object.assign({}, prev.extras || {});
       (S.rows.campos || []).forEach(function (cp) { var el = f.elements["x_" + cp.id]; if (el) ex[cp.id] = n("x_" + cp.id); });
-      db.from("registro_culto").upsert({ culto: f.dataset.culto, asistencia: n("asistencia"), ofrenda: n("ofrenda"), llenos: n("llenos"), arrepentidos: n("arrepentidos"), reconciliados: n("reconciliados"), extras: ex, notas: f.elements.notas.value.trim() }, { onConflict: "culto" })
+      var tot = n("asistencia"); if (tot == null && (n("adultos") != null || n("ninos") != null)) tot = (n("adultos") || 0) + (n("ninos") || 0); // si no ponen el total, se suma solo
+      db.from("registro_culto").upsert({ culto: f.dataset.culto, adultos: n("adultos"), ninos: n("ninos"), asistencia: tot, ofrenda: n("ofrenda"), llenos: n("llenos"), arrepentidos: n("arrepentidos"), reconciliados: n("reconciliados"), extras: ex, notas: f.elements.notas.value.trim() }, { onConflict: "culto" })
         .then(function (r) { if (r.error) return toast(r.error.message); toast("Datos del culto guardados"); go("registro"); });
     } else if (f.id === "campoForm") {
       var nom = f.nombre.value.trim(); if (!nom) return;
