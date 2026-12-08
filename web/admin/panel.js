@@ -547,7 +547,7 @@
   }
   function cultoSel() {
     pickDefaultCulto();
-    return '<nav class="seg">' + (S.lookups.cultos || []).map(function (c) { return '<button class="' + (c.id === S.culto ? "on" : "") + '" data-a="pickCulto" data-v="' + c.id + '"><b>' + esc(cultoCorto(c)) + "</b><small>" + esc(diaCorto(c.fecha)) + "</small></button>"; }).join("") + "</nav>";
+    return '<nav class="seg cultos">' + (S.lookups.cultos || []).map(function (c) { return '<button class="' + (c.id === S.culto ? "on" : "") + '" data-a="pickCulto" data-v="' + c.id + '"><b>' + esc(cultoCorto(c)) + "</b><small>" + esc(diaCorto(c.fecha)) + "</small></button>"; }).join("") + "</nav>";
   }
   function elCulto() { return (S.lookups.cultos || []).filter(function (x) { return x.id === S.culto; })[0]; }
 
@@ -944,9 +944,13 @@
       .concat((S.rows.campos || []).map(function (x) { return { k: "x_" + x.id, id: x.id, l: x.nombre, dec: x.decimales, extra: true }; }));
     function val(r, cp) { if (!r) return null; var v = cp.extra ? (r.extras || {})[cp.id] : r[cp.k]; return v == null || v === "" ? null : Number(v); }
     function fmt(cp, v) { return v == null ? "—" : cp.plata ? "$ " + Number(v).toLocaleString("es-UY") : Number(v).toLocaleString("es-UY"); }
-    var h = '<p class="lead">Elegí el culto y cargá sus datos. Solo lo ve secretaría. Con «Agregar otro dato» podés sumar lo que necesites contar.</p><div class="stat">' +
+    var h = '<p class="lead">Arriba ves todos los cultos con sus números; tocá uno para cargarlo o corregirlo. Solo lo ve secretaría. Con «Agregar otro dato» podés sumar lo que necesites contar.</p><div class="stat">' +
       campos.map(function (cp) { var t = 0; Object.keys(regs).forEach(function (k) { t += val(regs[k], cp) || 0; }); return "<div><b>" + fmt(cp, t) + "</b><span>" + esc(cp.l) + (cp.k === "asistencia" ? " total" : "") + "</span></div>"; }).join("") + "</div>";
-    h += '<div style="margin-top:18px">' + cultoSel() + "</div>";
+    // todos los cultos a la vista, con su total al final
+    h += '<h2 class="h">Todos los cultos</h2><div class="tbl" style="--cols:minmax(160px,2fr) repeat(' + campos.length + ', minmax(80px,1fr))"><div class="tr th"><span>Culto</span>' + campos.map(function (cp) { return "<span>" + esc(cp.l.replace(" del Espíritu Santo", "").replace(" ($)", "")) + "</span>"; }).join("") + "</div>" +
+      (S.lookups.cultos || []).map(function (x) { var y = regs[x.id]; return '<div class="tr nohover" data-a="pickCulto" data-v="' + x.id + '" style="cursor:pointer"><span class="td main"><b>' + esc(cultoCorto(x)) + "</b><small>" + esc(diaCorto(x.fecha)) + (x.hora ? " · " + esc(x.hora) : "") + "</small>" + (y && y.notas ? '<small class="reg-nota">' + esc(y.notas) + "</small>" : "") + "</span>" + campos.map(function (cp) { return '<span class="td" data-l="' + esc(cp.l) + '">' + fmt(cp, val(y, cp)) + "</span>"; }).join("") + "</div>"; }).join("") +
+      '<div class="tr nohover reg-tot"><span class="td main"><b>Total de la convención</b></span>' + campos.map(function (cp) { var t = 0, hay = false; Object.keys(regs).forEach(function (k) { var v = val(regs[k], cp); if (v != null) { hay = true; t += v; } }); return '<span class="td" data-l="' + esc(cp.l) + '"><b>' + (hay ? fmt(cp, t) : "—") + "</b></span>"; }).join("") + "</div></div>";
+    h += '<h2 class="h">Cargar o corregir un culto</h2>' + cultoSel();
     var c = elCulto(); if (!c) return h;
     var r = regs[c.id] || {};
     function num(cp) {
@@ -956,8 +960,6 @@
     h += '<form class="panelbox" data-culto="' + c.id + '"><h2 class="h" style="margin-top:0">' + esc(c.titulo) + '</h2><div class="two">' + campos.map(num).join("") + "</div>" +
       '<button type="button" class="btn" data-a="campoNew" style="margin-bottom:14px">' + I.plus + " Agregar otro dato</button>" +
       '<label class="f"><span>Notas del culto</span><textarea name="notas">' + esc(r.notas || "") + '</textarea></label><button class="btn orange" type="submit" style="width:100%">Guardar datos del culto</button></form>';
-    h += '<h2 class="h">Resumen por culto</h2><div class="tbl" style="--cols:minmax(160px,2fr) repeat(' + campos.length + ', minmax(80px,1fr))"><div class="tr th"><span>Culto</span>' + campos.map(function (cp) { return "<span>" + esc(cp.l.replace(" del Espíritu Santo", "").replace(" ($)", "")) + "</span>"; }).join("") + "</div>" +
-      (S.lookups.cultos || []).map(function (x) { var y = regs[x.id]; return '<div class="tr nohover"><span class="td main"><b>' + esc(cultoCorto(x)) + "</b></span>" + campos.map(function (cp) { return '<span class="td" data-l="' + esc(cp.l) + '">' + fmt(cp, val(y, cp)) + "</span>"; }).join("") + "</div>"; }).join("") + "</div>";
     return h;
   }
   function loadCampos() { return db.from("registro_campos").select("*").order("orden").order("creado").then(function (r) { S.rows.campos = r.error ? [] : r.data || []; }); }
@@ -1048,7 +1050,9 @@
         else window.open(link, "_blank");
         break;
       case "verIglesia": e.stopPropagation(); window.open(ROOT + "nacional/?ig=" + encodeURIComponent(v), "_blank"); break;
-      case "pickCulto": S.culto = v; S.rows.orden = null; render(); loadOrden().then(render); break;
+      case "pickCulto": S.culto = v; S.rows.orden = null; render(); loadOrden().then(render);
+        if (el.classList.contains("tr")) setTimeout(function () { var fm = $("form[data-culto]"); if (fm) fm.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+        break;
       case "pickCultoP": S.culto = v; loadOrden().then(render); break;
       case "newOC": openOC(null); break;
       case "printOC":

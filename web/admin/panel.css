@@ -283,3 +283,10 @@ button.tag.on::before { background: #fff; }
 }
 @media print { .top, .bar, .seg, .oc-filt { display: none; } }
 .campo-x { margin-left: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--sand); color: var(--muted); font-size: 12px; vertical-align: middle; }
+
+/* Datos del culto: todos los cultos a la vista */
+.seg.cultos { flex-wrap: wrap; overflow: visible; }
+.seg.cultos button { flex: 1 1 96px; }
+.tbl .td.main small { display: block; color: var(--muted); font-size: 12px; text-transform: capitalize; }
+.tbl .td.main small.reg-nota { text-transform: none; font-style: italic; margin-top: 4px; line-height: 1.35; }
+.tbl .reg-tot { background: rgba(232,106,23,.08); }
